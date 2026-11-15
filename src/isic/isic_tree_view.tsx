@@ -85,8 +85,8 @@ function IsicTreeView(handlers: IIsicTreeViewHandlers): IIsicTreeView {
 	let m_active_el: HTMLElement | null = null;
 
 	// ----- Elements -----
+	let m_view_el: HTMLElement;
 	let m_tree_el: HTMLElement;
-	let m_count_el: HTMLElement;
 	let m_status_el: HTMLElement;
 
 	return {
@@ -105,24 +105,22 @@ function IsicTreeView(handlers: IIsicTreeViewHandlers): IIsicTreeView {
 	// ==========================================================
 
 	function CreateView(): HTMLElement {
-		m_count_el = <small id="count">Загрузка…</small>;
-		m_tree_el = (
-			<div className="tree" id="tree">
-				<div className="loading">Загружаю структуру ISIC Rev.5…</div>
-			</div>
-		);
-		m_status_el = <div className="status" id="status">Для загрузки дерева требуется интернет.</div>;
-
-		return (
+		m_view_el = (
 			<section className="panel">
 				<div className="head">
 					<h2>Дерево классификатора</h2>
-					{m_count_el}
 				</div>
-				{m_tree_el}
-				{m_status_el}
+				{ m_tree_el =
+					<div className="tree">
+						<div className="loading">Загружаю структуру ISIC Rev.5…</div>
+					</div>
+				}
+				{ m_status_el =
+					<div className="status">Для загрузки дерева требуется интернет.</div>
+				}
 			</section>
 		);
+		return m_view_el;
 	}
 
 	function SetTree(tree: IsicTree): void {
@@ -338,7 +336,6 @@ function IsicTreeView(handlers: IIsicTreeViewHandlers): IIsicTreeView {
 		}
 
 		m_tree_el.replaceChildren(...section_els);
-		m_count_el.textContent = `${visible_groups_count} групп в выдаче`;
 		_HighlightSelected();
 	}
 

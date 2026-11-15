@@ -4,10 +4,12 @@ import { DetailView } from "./detail_view";
 import type { IDetailView } from "./detail_view";
 import { IsicTreeView } from "./isic_tree_view";
 import type { IIsicTreeView } from "./isic_tree_view";
-import { Resizer } from "./resizer";
-import { BuildTree, ParseRows } from "./structure";
+import { IsicStructureLoader } from "./isic_structure_loader";
 
-import isic_structure_url from "./isic_structure.dat";
+import { Resizer } from "../view-utils";
+import type { IResizer } from "../view-utils";
+
+// import isic_structure_url from "./isic_structure.dat";
 
 export { Classifier };
 export type { IClassifier };
@@ -31,8 +33,6 @@ interface IClassifier {
  */
 function Classifier(root_el: HTMLElement): IClassifier {
 
-	// ----- State -----
-
 	// Loaded tree: sections > divisions > groups, with lookup by code
 	let m_tree: IsicTree = {
 		sections: [],
@@ -41,10 +41,16 @@ function Classifier(root_el: HTMLElement): IClassifier {
 		groups_by_code: {}
 	};
 
+	let m_isic_structure_loader = IsicStructureLoader();
+
 	// ----- Elements and views -----
 	let m_search_el: HTMLInputElement;
 	let m_tree_view: IIsicTreeView;      // left column
 	let m_detail_view: IDetailView;      // right column
+
+	const MIN_LEFT_COLUMN_WIDTH = 280;
+	const MIN_RIGHT_COLUMN_WIDTH = 290;
+
 
 	return {
 		Init,
@@ -66,31 +72,13 @@ function Classifier(root_el: HTMLElement): IClassifier {
 		// A link in the card selects the item and shows it in the tree
 		m_detail_view = DetailView({
 			OnGotoDivision: (division_code) => _GotoItem(m_tree.divisions_by_code[division_code]),
-			OnGotoGroup: (group_code) => _GotoItem(m_tree.groups_by_code[group_code])
+			OnGotoGroup: (group_code) => _GotoItem(m_tree.groups_by_code[group_code]),
+			GetSectionByCode: (section_code) => m_tree.sections_by_code[section_code],
 		});
 
-		m_search_el = (
-			<input id="search" type="search" placeholder="Поиск по коду или названию: 252, нефть, программирование…"
-				oninput={() => m_tree_view.SetQuery(m_search_el.value)} />
-		);
-
-		// Splitter: drag with the mouse to change the width of the left column
-		const resizer_el: HTMLElement = (
-			<div className="resizer" id="resizer" aria-orientation="vertical"
-				title="Потяните, чтобы изменить ширину колонки" />
-		);
-		resizer_el.setAttribute("role", "separator");
-
-		const tree_panel_el: HTMLElement = m_tree_view.CreateView();
-		const detail_panel_el: HTMLElement = m_detail_view.CreateView();
-
-		const layout_el: HTMLElement = (
-			<div className="layout">
-				{tree_panel_el}
-				{resizer_el}
-				{detail_panel_el}
-			</div>
-		);
+		let tree_panel_el: HTMLElement;
+		let resizer: IResizer; // Splitter: drag with the mouse to change the width of the left column
+		let layout_el: HTMLElement;
 
 		const header_el: HTMLElement = (
 			<header>
@@ -106,9 +94,13 @@ function Classifier(root_el: HTMLElement): IClassifier {
 		const main_el: HTMLElement = (
 			<main>
 				<div className="toolbar">
-					{m_search_el}
-					<button className="btn" id="expand" onclick={() => m_tree_view.ExpandAll()}>Развернуть всё</button>
-					<button className="btn" id="collapse" onclick={() => m_tree_view.CollapseAll()}>Свернуть всё</button>
+					{ m_search_el =
+						<input type="search"
+							placeholder="Поиск по коду или названию: 252, нефть, программирование…"
+							oninput={() => m_tree_view.SetQuery(m_search_el.value)} />
+					}
+					<button className="btn" onclick={() => m_tree_view.ExpandAll()}>Развернуть всё</button>
+					<button className="btn" onclick={() => m_tree_view.CollapseAll()}>Свернуть всё</button>
 				</div>
 
 				<div className="stats">
@@ -118,7 +110,18 @@ function Classifier(root_el: HTMLElement): IClassifier {
 					<span>Показаны уровни 1–3</span>
 				</div>
 
-				{layout_el}
+				{ layout_el =
+					<div className="layout">
+						{ tree_panel_el =
+							m_tree_view.CreateView() }
+						{ resizer =
+							<Resizer
+								min_left_width={MIN_LEFT_COLUMN_WIDTH}
+								min_right_width={MIN_RIGHT_COLUMN_WIDTH} />
+						}
+						{ m_detail_view.CreateView() }
+					</div>
+				}
 
 				<p className="note">
 					Важно: ISIC классифицирует виды деятельности, а не компании целиком и не отдельные товары.
@@ -137,25 +140,14 @@ function Classifier(root_el: HTMLElement): IClassifier {
 		root_el.appendChild(header_el);
 		root_el.appendChild(main_el);
 
-		Resizer(layout_el, resizer_el, tree_panel_el).Init();
+		resizer.SetLayoutAndLeftPanelElems(layout_el, tree_panel_el);
 	}
 
 	// Loads the classifier structure and shows the tree
 	async function Run(): Promise<void> {
 		try {
-			const structure_response = await fetch(isic_structure_url);
-
-			if(!structure_response.ok) {
-				throw new Error("Не удалось загрузить дерево классификатора.");
-			}
-
-			const rows = ParseRows(await structure_response.text());
-			if(rows.length === 0) {
-				throw new Error("Не удалось разобрать структуру.");
-			}
-
-			m_tree = BuildTree(rows);
-			m_detail_view.SetTree(m_tree);
+			await m_isic_structure_loader.Load();
+			m_tree = m_isic_structure_loader.GetTree();
 			m_tree_view.SetTree(m_tree);
 
 		} catch(error: unknown) {

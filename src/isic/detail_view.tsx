@@ -6,32 +6,30 @@ import type {
 	IsicGroup,
 	IsicItem,
 	IsicSection,
-	IsicTree
 } from "./types";
 import { COMPANY_DATA } from "./company-data";
 import { EXAMPLES } from "./examples";
 import { PRODUCT_EXAMPLES } from "./product-examples";
 
 export { DetailView };
-export type { IDetailView, IDetailViewHandlers };
+export type { IDetailView, IDetailViewCallbacks };
 
 
 /** Callbacks used by DetailView to report clicks on links inside the card */
-interface IDetailViewHandlers {
+interface IDetailViewCallbacks {
 	/** A division link was clicked in a section card */
 	OnGotoDivision(division_code: string): void;
 
 	/** A group link was clicked in a division card */
 	OnGotoGroup(group_code: string): void;
+
+	GetSectionByCode(section_code: string): IsicSection;
 }
 
 /** Right column: card of the selected section, division or group */
 interface IDetailView {
 	/** Creates the column and returns its root element, the caller attaches it to the page */
 	CreateView(): HTMLElement;
-
-	/** Passes the loaded classifier tree (needed to find the section of a division) */
-	SetTree(tree: IsicTree): void;
 
 	/** Redraws the card for the given item; null restores the "nothing selected" placeholder */
 	UpdateView(item: IsicItem | null): void;
@@ -44,35 +42,23 @@ interface IDetailView {
  * Usage:
  *   const view = DetailView({ OnGotoDivision, OnGotoGroup });
  *   parent_el.appendChild(view.CreateView());
- *   view.SetTree(tree);        // after the tree is loaded
  *   view.UpdateView(group);    // when another item is selected
  *
- * @param handlers  callbacks for the links inside the card
+ * @param callbacks  callbacks for the links inside the card
  */
-function DetailView(handlers: IDetailViewHandlers): IDetailView {
-
-	// ----- State -----
-
-	// The tree is needed to find the section of a division
-	let m_tree: IsicTree = {
-		sections: [],
-		sections_by_code: {},
-		divisions_by_code: {},
-		groups_by_code: {}
-	};
+function DetailView(callbacks: IDetailViewCallbacks): IDetailView {
 
 	// Whether the "Products and services" block is expanded in a group card.
 	// Kept here so the user's choice survives switching to another group.
 	let m_products_open = true;
 
 	// ----- Elements -----
+	let m_view_el: HTMLElement;
 	let m_title_el: HTMLElement;
-	let m_level_el: HTMLElement;
 	let m_body_el: HTMLElement;
 
 	return {
 		CreateView,
-		SetTree,
 		UpdateView
 	};
 
@@ -82,25 +68,21 @@ function DetailView(handlers: IDetailViewHandlers): IDetailView {
 	// ==========================================================
 
 	function CreateView(): HTMLElement {
-		m_title_el = <h2 id="detailTitle" />;
-		m_level_el = <small id="detailLevel" />;
-		m_body_el = <div className="detailBody" id="detail" />;
-
-		_ShowPlaceholder();
-
-		return (
+		m_view_el = (
 			<aside className="panel detail">
 				<div className="head">
-					{m_title_el}
-					{m_level_el}
+					{ m_title_el =
+						<h2 />
+					}
 				</div>
-				{m_body_el}
+				{ m_body_el =
+					<div className="detailBody" />
+				}
 			</aside>
 		);
-	}
+		_ShowPlaceholder();
 
-	function SetTree(tree: IsicTree): void {
-		m_tree = tree;
+		return m_view_el;
 	}
 
 	function UpdateView(item: IsicItem | null): void {
@@ -148,15 +130,14 @@ function DetailView(handlers: IDetailViewHandlers): IDetailView {
 	// ==========================================================
 
 	// Common part: set the title and the content of the card
-	function _ShowDetail(title: string, level: string, nodes: HTMLElement[]): void {
+	function _ShowDetail(title: string, nodes: HTMLElement[]): void {
 		m_title_el.textContent = title;
-		m_level_el.textContent = level;
 		m_body_el.replaceChildren(...nodes);
 	}
 
 	// Initial state: nothing is selected
 	function _ShowPlaceholder(): void {
-		_ShowDetail("Карточка", "Уровни 1–3", [
+		_ShowDetail("Карточка", [
 			<div className="empty">
 				Выберите раздел, подразделение или группу слева.<br /><br />
 				Например: 252 — производство оружия и боеприпасов.
@@ -170,7 +151,7 @@ function DetailView(handlers: IDetailViewHandlers): IDetailView {
 
 		// The division code is kept in the closure, not in an HTML attribute
 		const division_links = section.divisions.map((division) => (
-			<button className="groupLink" onclick={() => handlers.OnGotoDivision(division.code)}>
+			<button className="groupLink" onclick={() => callbacks.OnGotoDivision(division.code)}>
 				<span className="code">{division.code}</span>
 				<span className="info">
 					{division.ru}
@@ -183,7 +164,7 @@ function DetailView(handlers: IDetailViewHandlers): IDetailView {
 			? division_links
 			: [<p className="muted">В этом разделе нет подразделений.</p>];
 
-		_ShowDetail(`Раздел ${section.code}`, "Уровень 1", [
+		_ShowDetail(`Раздел ${section.code}`, [
 			<h2>{section.ru}</h2>,
 			<div className="official">{section.en}</div>,
 
@@ -197,14 +178,14 @@ function DetailView(handlers: IDetailViewHandlers): IDetailView {
 
 	// Division card (level 2): name, section and the list of groups
 	function _RenderDivisionCard(division: IsicDivision): void {
-		const section = m_tree.sections_by_code[division.section];
+		const section = callbacks.GetSectionByCode(division.section);
 
 		// The group code is kept in the closure, not in an HTML attribute
 		const group_links = division.groups.map((group) => {
 			const example: GroupExample | undefined = EXAMPLES[group.code];
 
 			return (
-				<button className="groupLink" onclick={() => handlers.OnGotoGroup(group.code)}>
+				<button className="groupLink" onclick={() => callbacks.OnGotoGroup(group.code)}>
 					<span className="code">{group.code}</span>
 					<span className="info">
 						{example?.products || group.en}
@@ -217,7 +198,7 @@ function DetailView(handlers: IDetailViewHandlers): IDetailView {
 			? group_links
 			: [<p className="muted">В этом подразделении нет групп третьего уровня.</p>];
 
-		_ShowDetail(`Подраздел ${section.code} / ${division.code}`, "Уровень 2", [
+		_ShowDetail(`Подраздел ${section.code} / ${division.code}`, [
 			<h2>{division.ru}</h2>,
 			<div className="official">{division.en}</div>,
 
@@ -267,7 +248,7 @@ function DetailView(handlers: IDetailViewHandlers): IDetailView {
 			</details>
 		);
 
-		_ShowDetail(`Группа ${group.section} / ${group.division} / ${group.code}`, "Уровень 3", [
+		_ShowDetail(`Группа ${group.section} / ${group.division} / ${group.code}`, [
 			<h2>{example?.products || group.en}</h2>,
 			<div className="official">{group.en}</div>,
 
