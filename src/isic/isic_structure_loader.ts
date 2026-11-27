@@ -2,7 +2,7 @@
 import type { IsicDivision, IsicGroup, IsicRow, IsicSection, IsicTree } from "./types";
 import { SECTION_NAMES_RU, DIVISION_NAMES_RU } from "./names-ru";
 
-import isic_structure_url from "./isic_structure.dat";
+import isic_structure_url from "../../data/isic_structure.dat";
 
 export { IsicStructureLoader };
 export type { IIsicStructureLoader };

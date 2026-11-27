@@ -28,6 +28,67 @@ a {
 }
 
 /* ==========================================================
+	 Tabs
+	 ========================================================== */
+.tabs-view {
+	/* Colors of the tabs, taken from the site theme (see :root above) */
+	--tabs-bar-bg: var(--panel);
+	--tabs-border: var(--line);
+	--tabs-text: var(--muted);
+	--tabs-hover-bg: var(--pale);
+	--tabs-selected-text: var(--ink);
+	--tabs-accent: var(--blue);
+}
+
+/* Tab bar, aligned with the left edge of the page content (same as the page header) */
+.tabs-view > .tabs-bar {
+	display: flex;
+	gap: 4px;
+	padding: 0 max(20px, calc((100vw - 1160px) / 2));
+	background: var(--tabs-bar-bg);
+	border-bottom: 1px solid var(--tabs-border);
+	overflow-x: auto;
+}
+
+/* Tab button */
+.tabs-view .tabs-tab {
+	flex: 0 0 auto;
+	margin: 0;
+	padding: 12px 18px 9px;
+	font: inherit;
+	font-weight: 600;
+	color: var(--tabs-text);
+	background: transparent;
+	border: 0;
+	border-bottom: 3px solid transparent;
+	cursor: pointer;
+}
+
+.tabs-view .tabs-tab:hover {
+	color: var(--tabs-selected-text);
+	background: var(--tabs-hover-bg);
+}
+
+.tabs-view .tabs-tab:focus-visible {
+	outline: 2px solid var(--tabs-accent);
+	outline-offset: -2px;
+}
+
+/* Selected tab */
+.tabs-view .tabs-tab.selected,
+.tabs-view .tabs-tab.selected:hover {
+	color: var(--tabs-accent);
+	background: transparent;
+	border-bottom-color: var(--tabs-accent);
+	cursor: default;
+}
+
+/* Page of a tab that is not selected */
+.tabs-view .tabs-panel.hidden {
+	display: none;
+}
+
+/* ==========================================================
 	 Шапка и основной контейнер
 	 ========================================================== */
 header {
