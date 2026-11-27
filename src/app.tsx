@@ -1,5 +1,7 @@
-import { Classifier } from "./isic/classifier";
-import type { IClassifier } from "./isic/classifier";
+import { ClassifierView } from "./isic/classifier_view";
+import type { IClassifierView } from "./isic/classifier_view";
+import { CountriesView } from "./countries/countries_view";
+import type { ICountriesView } from "./countries/countries_view";
 import { GdpView } from "./gdp/gdp_view";
 import { TabsView } from "./tabs_view";
 import type { ITabsView } from "./tabs_view";
@@ -11,7 +13,9 @@ function App() {
 
 	let m_body_el: HTMLElement;
 	let m_tabs_el: ITabsView;
-	let m_classifier: IClassifier;
+	let m_classifier_view: IClassifierView;
+	let m_countries_view: ICountriesView;
+	let m_is_running = false;
 
 	return {
 		Init,
@@ -22,16 +26,16 @@ function App() {
 	function Init(): void {
 		m_body_el = document.body || <div />;
 
-		// Tab "ISIC": the ISIC Rev.5 classifier is rendered into its own page element
-		const isic_page_el: HTMLElement = <div className="tabs-page" />;
-		m_classifier = Classifier(isic_page_el);
-		m_classifier.Init();
+		// Pages of the tabs. The data of a page is loaded when its tab is selected, see _OnTabSelect().
+		m_classifier_view = ClassifierView();
+		m_countries_view = CountriesView();
 
 		// Tab bar, the first added tab ("ISIC") is selected when the site opens.
-		// Next tabs (Population, Countries, ...) are added here the same way.
-		m_tabs_el = TabsView();
-		m_tabs_el.AddTab({ id: "isic", title: "ISIC", content_el: isic_page_el });
-		m_tabs_el.AddTab({ id: "gdp", title: "GDP", content_el: GdpView() });
+		// Next tabs (Population, ...) are added here the same way.
+		m_tabs_el = TabsView({ onselect: _OnTabSelect });
+		m_tabs_el.AddTab({ id: "isic", title: "ISIC", content_el: m_classifier_view.GetView() });
+		m_tabs_el.AddTab({ id: "gdp", title: "GDP", content_el: GdpView().GetView() });
+		m_tabs_el.AddTab({ id: "countries", title: "Countries", content_el: m_countries_view.GetView() });
 
 		m_body_el.appendChild(m_tabs_el);
 	}
@@ -39,6 +43,28 @@ function App() {
 	async function Run(): Promise<void> {
 		console.log("App:Run(): start");
 
-		await m_classifier.Run();
+		// The tab which is selected when the site opens was selected in Init(), before the app was run:
+		// load its page now
+		m_is_running = true;
+		await _OnTabSelect(m_tabs_el.GetSelectedTabId());
+	}
+
+	// Loads the page of the selected tab. Every page loads its data only once, so this is safe to call
+	// on each selection of a tab.
+	async function _OnTabSelect(id: string | null): Promise<void> {
+		// Tabs are selected while the app is initialized (Init()): the pages are loaded when it runs
+		if(!m_is_running) {
+			return;
+		}
+
+		switch(id) {
+			case "isic":
+				await m_classifier_view.Load();
+				break;
+
+			case "countries":
+				await m_countries_view.Load();
+				break;
+		}
 	}
 }

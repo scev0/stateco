@@ -1,6 +1,6 @@
 
-export { Progressbar, Resizer, InputWithTitle };
-export type { IProgressbar, IResizer, IInputWithTitle };
+export { Progressbar, Resizer, InputWithTitle, InputSelect };
+export type { IProgressbar, IResizer, IInputWithTitle, IInputSelect, IInputSelectItem };
 export { ShowHTMLElement, HideHTMLElement };
 
 
@@ -183,6 +183,354 @@ function InputWithTitle(props: {
 		if(!isNaN(float_value)) {
 			const currency_formatter = new Intl.NumberFormat("en-US");
 			m_input_el.value = currency_formatter.format(float_value);
+		}
+	}
+}
+
+
+interface IInputSelectItem {
+	id: string;     // value returned by GetValue() and passed to onchange
+	title: string;  // text shown in the list and in the input field
+}
+
+interface IInputSelect extends HTMLElement {
+	// Replaces the list of values. The current value is kept if it is still in the new list.
+	SetItems: (items: IInputSelectItem[]) => void;
+	// Id of the selected item, empty string if nothing is selected
+	GetValue: () => string;
+	// Selects the item with the given id (empty selection if there is no such item), onchange is not called
+	SetValue: (id: string) => void;
+}
+
+interface IInputSelectFilterResult {
+	items: IInputSelectItem[];  // items to show in the list
+	is_found: boolean;          // false if |items| is the whole list: the query is empty or nothing matches it
+}
+
+/**
+ * Select with a text input and a drop-down list of values.
+ *
+ * - The whole list is shown when the field gets focus or when the field is empty.
+ * - While the user types, the list is filtered:
+ *   one letter - values starting with it;
+ *   two or more letters - values starting with the text first, then values containing it;
+ *   nothing found - the whole list again.
+ * - Click on a value selects it and removes focus from the field.
+ * - If the field loses focus without a click on a value, the typed text selects a value only when it
+ *   equals a value exactly or matches exactly one value. Otherwise the previous value is restored.
+ * - Keyboard: Up / Down move the highlight, Enter selects the highlighted value, Escape cancels typing.
+ */
+function InputSelect(props: {
+							className?: string;
+							placeholder?: string;
+							onchange?: (id: string) => void;
+						}): IInputSelect
+{
+	let m_items: IInputSelectItem[] = [];
+	let m_selected_item: IInputSelectItem | null = null;
+
+	let m_shown_items: IInputSelectItem[] = [];  // items currently in the drop-down list
+	let m_item_els: HTMLElement[] = [];          // elements of |m_shown_items|, same order
+	let m_highlight_index = -1;                  // item highlighted with the keyboard, -1 - none
+
+	let m_is_typed = false;                // the user has changed the text since the field got focus
+	let m_is_select_all_pending = false;   // keep the text selected after the mouse button is released
+
+	let m_input_el: HTMLInputElement;
+	let m_list_el: HTMLElement;
+	const m_elem: IInputSelect =
+	<div className={ "input-select" + (props.className ? " " + props.className : "") }>
+		{ m_input_el =
+		<input type="text" className="input-select-input"
+			placeholder={ props.placeholder || "" }
+			autocomplete="off"
+			oninput={ _OnInput }
+			onfocus={ _OnFocus }
+			onblur={ _OnBlur }
+			onclick={ _OnClick }
+			onmouseup={ _OnMouseUp }
+			onkeydown={ _OnKeyDown }
+		/> }
+		{ m_list_el =
+		<div className="input-select-list hidden"
+			onmousedown={ _OnListMouseDown }
+		/> }
+	</div>;
+
+	m_input_el.setAttribute("spellcheck", "false");
+	m_input_el.setAttribute("role", "combobox");
+	m_input_el.setAttribute("aria-autocomplete", "list");
+	m_input_el.setAttribute("aria-expanded", "false");
+	m_list_el.setAttribute("role", "listbox");
+
+	m_elem.SetItems = SetItems;
+	m_elem.GetValue = GetValue;
+	m_elem.SetValue = SetValue;
+
+	return m_elem;
+
+
+	function SetItems(items: IInputSelectItem[]): void {
+		const selected_id = m_selected_item ? m_selected_item.id : "";
+
+		m_items = items.slice();
+		m_selected_item = m_items.find((item) => item.id === selected_id) || null;
+		m_is_typed = false;
+		_ShowSelectedTitle();
+		_CloseList();
+	}
+
+	function GetValue(): string {
+		return m_selected_item ? m_selected_item.id : "";
+	}
+
+	function SetValue(id: string): void {
+		m_selected_item = m_items.find((item) => item.id === id) || null;
+		m_is_typed = false;
+		_ShowSelectedTitle();
+	}
+
+	function _ShowSelectedTitle(): void {
+		m_input_el.value = m_selected_item ? m_selected_item.title : "";
+	}
+
+	function _IsListOpen(): boolean {
+		return !m_list_el.classList.contains("hidden");
+	}
+
+	// Rules of the list content, see the comment to InputSelect()
+	function _FilterItems(query: string): IInputSelectFilterResult {
+		const text = query.trim().toLowerCase();
+		if(text === "") {
+			return { items: m_items, is_found: false };
+		}
+
+		const starting: IInputSelectItem[] = [];
+		const containing: IInputSelectItem[] = [];
+		for(const item of m_items) {
+			const index = item.title.toLowerCase().indexOf(text);
+			if(index === 0) {
+				starting.push(item);
+			} else if(index > 0 && text.length >= 2) {
+				containing.push(item);
+			}
+		}
+
+		const found = starting.concat(containing);
+		if(found.length === 0) {
+			return { items: m_items, is_found: false };
+		}
+		return { items: found, is_found: true };
+	}
+
+	// The item which the typed text stands for: an exact match or the only found item
+	function _FindItemForText(query: string): IInputSelectItem | null {
+		const text = query.trim().toLowerCase();
+		if(text === "") {
+			return null;
+		}
+
+		const exact = m_items.find((item) => item.title.toLowerCase() === text);
+		if(exact) {
+			return exact;
+		}
+
+		const result = _FilterItems(text);
+		return (result.is_found && result.items.length === 1) ? result.items[0] : null;
+	}
+
+	function _GetItemsForCurrentText(): IInputSelectItem[] {
+		return m_is_typed ? _FilterItems(m_input_el.value).items : m_items;
+	}
+
+	function _OpenList(items: IInputSelectItem[]): void {
+		m_shown_items = items;
+		m_highlight_index = -1;
+		m_item_els = items.map((item) => _CreateItemElem(item));
+
+		while(m_list_el.firstChild) {
+			m_list_el.removeChild(m_list_el.firstChild);
+		}
+		m_item_els.forEach((item_el) => m_list_el.appendChild(item_el));
+
+		ShowHTMLElement(m_list_el);
+		m_list_el.scrollTop = 0;
+		m_input_el.setAttribute("aria-expanded", "true");
+	}
+
+	function _CloseList(): void {
+		HideHTMLElement(m_list_el);
+		m_input_el.setAttribute("aria-expanded", "false");
+		m_highlight_index = -1;
+	}
+
+	function _CreateItemElem(item: IInputSelectItem): HTMLElement {
+		const item_el: HTMLElement =
+			<div className={ "input-select-item" + (item === m_selected_item ? " selected" : "") }
+				onmousedown={ (event: MouseEvent) => {
+					// preventDefault() keeps focus in the input until the value is selected
+					event.preventDefault();
+					_SelectItem(item);
+					m_input_el.blur();
+				} }
+			>
+				{ item.title }
+			</div>;
+		item_el.setAttribute("role", "option");
+		return item_el;
+	}
+
+	function _SelectItem(item: IInputSelectItem): void {
+		const is_changed = item !== m_selected_item;
+
+		m_is_typed = false;
+		m_selected_item = item;
+		_ShowSelectedTitle();
+		_CloseList();
+
+		if(is_changed) {
+			props.onchange && props.onchange(item.id);
+		}
+	}
+
+	// Scrolls the list so that the selected item is in the middle of it
+	function _ScrollToSelectedItem(): void {
+		if(!m_selected_item) {
+			return;
+		}
+		const index = m_shown_items.indexOf(m_selected_item);
+		if(index < 0) {
+			return;
+		}
+		const item_el = m_item_els[index];
+		m_list_el.scrollTop = item_el.offsetTop - (m_list_el.clientHeight - item_el.offsetHeight) / 2;
+	}
+
+	// Scrolls the list the minimum needed to show the item
+	function _ScrollItemIntoView(item_el: HTMLElement): void {
+		const top = item_el.offsetTop;
+		const bottom = top + item_el.offsetHeight;
+
+		if(top < m_list_el.scrollTop) {
+			m_list_el.scrollTop = top;
+		} else if(bottom > m_list_el.scrollTop + m_list_el.clientHeight) {
+			m_list_el.scrollTop = bottom - m_list_el.clientHeight;
+		}
+	}
+
+	function _MoveHighlight(delta: number): void {
+		const count = m_shown_items.length;
+		if(count === 0) {
+			return;
+		}
+
+		// Start from the highlighted item, or from the selected one if nothing is highlighted yet
+		let start = m_highlight_index;
+		if(start < 0 && m_selected_item) {
+			start = m_shown_items.indexOf(m_selected_item);
+		}
+
+		let index: number;
+		if(start < 0) {
+			index = delta > 0 ? 0 : count - 1;
+		} else {
+			index = Math.min(count - 1, Math.max(0, start + delta));
+		}
+
+		if(m_highlight_index >= 0) {
+			m_item_els[m_highlight_index].classList.remove("highlighted");
+		}
+		m_highlight_index = index;
+		m_item_els[index].classList.add("highlighted");
+		_ScrollItemIntoView(m_item_els[index]);
+	}
+
+	// Keep focus in the input when the list (for example its scroll bar) is pressed
+	function _OnListMouseDown(event: MouseEvent): void {
+		event.preventDefault();
+	}
+
+	function _OnFocus(): void {
+		m_is_typed = false;
+
+		// Select the whole text, so that typing replaces it. Some browsers reset the selection
+		// when the mouse button is released, see _OnMouseUp().
+		m_is_select_all_pending = true;
+		m_input_el.select();
+
+		_OpenList(m_items);
+		_ScrollToSelectedItem();
+	}
+
+	function _OnBlur(): void {
+		if(m_is_typed) {
+			const item = _FindItemForText(m_input_el.value);
+			m_is_typed = false;
+			if(item) {
+				_SelectItem(item);
+				return;
+			}
+		}
+
+		// Nothing typed or the text does not stand for a single item: restore the previous value
+		_ShowSelectedTitle();
+		_CloseList();
+	}
+
+	function _OnInput(): void {
+		m_is_typed = true;
+		m_is_select_all_pending = false;
+		_OpenList(_FilterItems(m_input_el.value).items);
+	}
+
+	// Click in the field which already has focus and a closed list (after Escape)
+	function _OnClick(): void {
+		if(!_IsListOpen()) {
+			_OpenList(_GetItemsForCurrentText());
+			_ScrollToSelectedItem();
+		}
+	}
+
+	function _OnMouseUp(event: MouseEvent): void {
+		if(m_is_select_all_pending) {
+			m_is_select_all_pending = false;
+			event.preventDefault();
+		}
+	}
+
+	function _OnKeyDown(event: KeyboardEvent): void {
+		m_is_select_all_pending = false;
+
+		switch(event.key) {
+			case "ArrowDown":
+			case "ArrowUp":
+				event.preventDefault();
+				if(!_IsListOpen()) {
+					_OpenList(_GetItemsForCurrentText());
+				}
+				_MoveHighlight(event.key === "ArrowDown" ? 1 : -1);
+				break;
+
+			case "Enter": {
+				let item: IInputSelectItem | null = null;
+				if(m_highlight_index >= 0) {
+					item = m_shown_items[m_highlight_index];
+				} else if(m_is_typed) {
+					item = _FindItemForText(m_input_el.value);
+				}
+				if(item) {
+					event.preventDefault();
+					_SelectItem(item);
+					m_input_el.blur();
+				}
+				break;
+			}
+
+			case "Escape":
+				m_is_typed = false;
+				_ShowSelectedTitle();
+				_CloseList();
+				break;
 		}
 	}
 }
