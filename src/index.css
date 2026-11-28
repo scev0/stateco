@@ -544,6 +544,13 @@ body.resizing {
 	background: var(--pale);
 }
 
+/* Disabled select */
+.input-select .input-select-input:disabled {
+	background: var(--bg);
+	color: var(--muted);
+	cursor: not-allowed;
+}
+
 /* ==========================================================
 	 LineChart: SVG line chart with a tooltip
 	 ========================================================== */
@@ -694,4 +701,136 @@ body.resizing {
 .countries-view .countries-view-status {
 	padding: 8px 0;
 	color: var(--muted);
+}
+
+/* Chart and the block of comparison to the right of it */
+.countries-view .countries-view-chart-row {
+	display: flex;
+	align-items: flex-start;
+	gap: 20px;
+}
+
+/* min-width: 0 lets the chart shrink when the window gets narrower */
+.countries-view .countries-view-chart-box {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+/* Fixed narrow column, the rest of the width is for the chart. Padding aligns the top with the plot area. */
+.countries-view .countries-view-compare {
+	flex: 0 0 240px;
+	width: 240px;
+	padding-top: 16px;
+}
+
+.countries-view .countries-view-compare-title {
+	margin-bottom: 8px;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.countries-view .countries-view-compare .input-select {
+	width: 100%;
+}
+
+.countries-view .countries-view-legend {
+	margin-top: 12px;
+}
+
+/* Row of a chart: color, name (with an ellipsis if it is too long) and the button which removes the chart */
+.countries-view .countries-view-legend-item {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 32px;
+}
+
+.countries-view .countries-view-legend-swatch {
+	flex: none;
+	width: 18px;
+	height: 4px;
+	border-radius: 2px;
+}
+
+.countries-view .countries-view-legend-name {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Buttons of a row ("Show / Hide" and "Remove") are squares of the same size */
+.countries-view .countries-view-legend-button,
+.countries-view .countries-view-legend-button-place {
+	flex: none;
+	width: 26px;
+	height: 26px;
+}
+
+.countries-view .countries-view-legend-button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--muted);
+	font: inherit;
+	font-size: 18px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.countries-view .countries-view-legend-button:hover {
+	background: var(--pale);
+	color: var(--ink);
+}
+
+/* Icons "eye" and "crossed out eye" are drawn with a mask, so they have the color of the button text */
+.countries-view .countries-view-legend-icon {
+	display: block;
+	width: 18px;
+	height: 18px;
+	background: currentColor;
+	-webkit-mask-repeat: no-repeat;
+	mask-repeat: no-repeat;
+	-webkit-mask-position: center;
+	mask-position: center;
+	-webkit-mask-size: contain;
+	mask-size: contain;
+}
+
+.countries-view .countries-view-legend-icon.icon-eye {
+	-webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+	mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+}
+
+.countries-view .countries-view-legend-icon.icon-eye-off {
+	-webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M3 3l18 18'/%3E%3C/svg%3E");
+	mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M3 3l18 18'/%3E%3C/svg%3E");
+}
+
+/* Hidden chart: its row is dimmed */
+.countries-view .countries-view-legend-item.chart-hidden .countries-view-legend-swatch {
+	opacity: 0.3;
+}
+
+.countries-view .countries-view-legend-item.chart-hidden .countries-view-legend-name {
+	color: var(--muted);
+}
+
+/* Narrow screens: the block of comparison goes under the chart */
+@media (max-width: 820px) {
+	.countries-view .countries-view-chart-row {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.countries-view .countries-view-compare {
+		flex: none;
+		width: auto;
+		padding-top: 0;
+	}
 }

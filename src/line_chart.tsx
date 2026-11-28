@@ -17,9 +17,9 @@ interface ILineChartSeries {
 }
 
 interface ILineChartProps {
-	// Label of a tick on the vertical axis; |axis_max| is the biggest value of the axis,
+	// Label of a tick on the vertical axis; |max_tick| is the biggest tick of the axis,
 	// it lets the formatter choose the same unit for all ticks
-	format_axis_value: (value: number, axis_max: number) => string;
+	format_axis_value: (value: number, max_tick: number) => string;
 	// Value in the tooltip
 	format_tooltip_value: (value: number) => string;
 	// Text instead of the chart if the series have no values at all
@@ -57,7 +57,10 @@ const MARGIN_TOP = 16;
 const MARGIN_BOTTOM = 32;   // labels of the horizontal axis
 
 const MIN_X_LABEL_SPACING = 56;      // minimum distance between labels of the horizontal axis, px
-const TARGET_Y_TICK_SPACING = 60;    // wanted distance between ticks of the vertical axis, px
+const MIN_Y_TICK_SPACING = 50;       // minimum distance between ticks of the vertical axis, px
+// Steps of the vertical axis are these numbers multiplied by a power of ten: 10, 20, 40, 50, 100, 200, 400, ...
+const Y_STEP_MULTIPLIERS = [1, 2, 4, 5];
+const EPSILON = 1e-9;            // protects rounding of numbers like 0.3 / 0.1 from errors of floating point
 const X_STEPS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
 
 // Line of a series: dots at the data points, connected with segments which do not touch the dots
@@ -163,26 +166,23 @@ function LineChart(props: ILineChartProps): ILineChart {
 		const plot_right = plot_left + plot_width;
 		const plot_bottom = plot_top + plot_height;
 
-		// Vertical axis: starts from zero, ticks are "nice" numbers
+		// Vertical axis: starts from zero, ticks are "nice" numbers. The chart may go above the last tick.
 		const data_min = Math.min(0, y_min);
 		const data_max = y_max > data_min ? y_max : data_min + 1;
-		const tick_target_count = Math.min(8, Math.max(3, Math.round(plot_height / TARGET_Y_TICK_SPACING)));
-		const y_step = _GetNiceStep(data_max - data_min, tick_target_count);
-		const axis_min = Math.floor(data_min / y_step) * y_step;
-		const axis_max = Math.ceil(data_max / y_step) * y_step;
-		const tick_count = Math.round((axis_max - axis_min) / y_step);
+		const y_axis = _GetYAxis(data_min, data_max, plot_height);
+		const max_tick = y_axis.min + y_axis.tick_count * y_axis.step;
 
 		const x_span = x_max - x_min;
 		const GetPx = (x: number): number => {
 			return x_span === 0 ? plot_left + plot_width / 2 : plot_left + (x - x_min) / x_span * plot_width;
 		};
 		const GetPy = (y: number): number => {
-			return plot_bottom - (y - axis_min) / (axis_max - axis_min) * plot_height;
+			return plot_bottom - (y - y_axis.min) / (y_axis.max - y_axis.min) * plot_height;
 		};
 
 		// Grid and labels of the vertical axis
-		for(let i = 0; i <= tick_count; i++) {
-			const value = axis_min + i * y_step;
+		for(let i = 0; i <= y_axis.tick_count; i++) {
+			const value = y_axis.min + i * y_axis.step;
 			const py = GetPy(value);
 
 			_CreateSvgElement("line", {
@@ -194,7 +194,7 @@ function LineChart(props: ILineChartProps): ILineChart {
 				"class": "line-chart-label",
 				x: plot_left - 10, y: _Fixed(py), dy: "0.32em", "text-anchor": "end"
 			}, m_svg_el);
-			label_el.textContent = props.format_axis_value(value, axis_max);
+			label_el.textContent = props.format_axis_value(value, max_tick);
 		}
 
 		// Labels of the horizontal axis
@@ -383,26 +383,44 @@ function _Fixed(value: number): string {
 	return value.toFixed(1);
 }
 
-/**
- * Step of the vertical axis: 1, 2, 5 or 10 multiplied by a power of ten,
- * so that the range is divided into about |target_count| parts.
- */
-function _GetNiceStep(range: number, target_count: number): number {
-	const raw_step = range / target_count;
-	const magnitude = Math.pow(10, Math.floor(Math.log10(raw_step)));
-	const residual = raw_step / magnitude;
+// Scale of the vertical axis
+interface IYAxis {
+	min: number;          // value at the bottom of the plot area
+	max: number;          // value at the top of the plot area, it can be above the last tick
+	step: number;         // distance between ticks
+	tick_count: number;   // number of intervals between the ticks, from |min| to the last tick
+}
 
-	let nice: number;
-	if(residual <= 1) {
-		nice = 1;
-	} else if(residual <= 2) {
-		nice = 2;
-	} else if(residual <= 5) {
-		nice = 5;
-	} else {
-		nice = 10;
+/**
+ * Chooses the scale of the vertical axis: the smallest step (1, 2, 4 or 5 multiplied by a power of ten) at which
+ * the ticks are not closer than MIN_Y_TICK_SPACING. The top of the scale is the maximum of the data rounded up
+ * to a half of the step, so there is little empty space above the chart. The last tick is the biggest multiple
+ * of the step which fits the scale: for the data maximum of 173 and the step of 40 the ticks are 0, 40, 80, 120, 160
+ * and the top of the scale is 180.
+ */
+function _GetYAxis(data_min: number, data_max: number, plot_height: number): IYAxis {
+	const first_exponent = Math.floor(Math.log10(data_max - data_min)) - 2;
+	const last_exponent = first_exponent + 3;
+
+	// The step bigger than the whole range always fits, it is the answer if the plot area is too small for any step
+	const fallback_axis = _BuildYAxis(data_min, data_max, Math.pow(10, last_exponent));
+	for(let exponent = first_exponent; exponent <= last_exponent; exponent++) {
+		for(const multiplier of Y_STEP_MULTIPLIERS) {
+			const candidate = _BuildYAxis(data_min, data_max, multiplier * Math.pow(10, exponent));
+			if(candidate.step / (candidate.max - candidate.min) * plot_height >= MIN_Y_TICK_SPACING) {
+				return candidate;
+			}
+		}
 	}
-	return nice * magnitude;
+	return fallback_axis;
+}
+
+function _BuildYAxis(data_min: number, data_max: number, step: number): IYAxis {
+	const half_step = step / 2;
+	const min = Math.floor(data_min / step + EPSILON) * step;
+	const max = Math.ceil(data_max / half_step - EPSILON) * half_step;
+
+	return { min, max, step, tick_count: Math.floor((max - min) / step + EPSILON) };
 }
 
 // The smallest step of the horizontal axis at which labels do not overlap

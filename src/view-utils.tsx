@@ -200,6 +200,8 @@ interface IInputSelect extends HTMLElement {
 	GetValue: () => string;
 	// Selects the item with the given id (empty selection if there is no such item), onchange is not called
 	SetValue: (id: string) => void;
+	// Disables or enables the field: a disabled field cannot get focus and does not open the list
+	SetDisabled: (is_disabled: boolean) => void;
 }
 
 interface IInputSelectFilterResult {
@@ -266,6 +268,7 @@ function InputSelect(props: {
 	m_elem.SetItems = SetItems;
 	m_elem.GetValue = GetValue;
 	m_elem.SetValue = SetValue;
+	m_elem.SetDisabled = SetDisabled;
 
 	return m_elem;
 
@@ -288,6 +291,18 @@ function InputSelect(props: {
 		m_selected_item = m_items.find((item) => item.id === id) || null;
 		m_is_typed = false;
 		_ShowSelectedTitle();
+	}
+
+	function SetDisabled(is_disabled: boolean): void {
+		m_input_el.disabled = is_disabled;
+		m_elem.classList.toggle("disabled", is_disabled);
+
+		if(is_disabled) {
+			// Typing in progress is cancelled
+			m_is_typed = false;
+			_ShowSelectedTitle();
+			_CloseList();
+		}
 	}
 
 	function _ShowSelectedTitle(): void {
