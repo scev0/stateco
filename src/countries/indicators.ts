@@ -1,8 +1,6 @@
-import gdp_url from "../../data/wb_gdp_cur_usd.dat";
-import gdp_pc_url from "../../data/wb_gdp_pc_cur_usd.dat";
-import pop_url from "../../data/wb_pop_total.dat";
-import { WbYearlyLoader } from "../wb/wb_yearly_loader";
-import type { IWbYearlyLoader } from "../wb/wb_yearly_loader";
+import { YearlyLoader } from "./yearly_loader";
+import type { IYearlyLoader } from "./yearly_loader";
+import type { IDatabaseReader } from "../database/database_reader";
 
 export { CreateIndicators };
 export type { IIndicator };
@@ -13,7 +11,7 @@ interface IIndicator {
 	id: string;                  // id of its button
 	title: string;               // text of the button
 	tooltip: string;             // tooltip of the button
-	loader: IWbYearlyLoader;     // the data of the indicator, loaded when the indicator is shown for the first time
+	loader: IYearlyLoader;       // the data of the indicator, loaded when the indicator is shown for the first time
 	format_value: (value: number) => string;                         // value in the tooltip of the chart
 	format_axis_value: (value: number, max_tick: number) => string;  // tick of the vertical axis
 }
@@ -51,15 +49,17 @@ const GDP_PC_FORMATTER = new Intl.NumberFormat("en-US", { maximumFractionDigits:
 
 /**
  * Creates the indicators in the order of their buttons. The first one is shown when the page is opened.
- * To add an indicator, add its data file to the "data" folder and describe it here.
+ * To add an indicator, add its data to the database and describe it here.
+ *
+ * @param database database which gives the data of the indicators
  */
-function CreateIndicators(): IIndicator[] {
+function CreateIndicators(database: IDatabaseReader): IIndicator[] {
 	return [
 		{
 			id: "gdp",
 			title: "GDP",
 			tooltip: "GDP, Current USD",
-			loader: WbYearlyLoader(gdp_url),
+			loader: YearlyLoader(() => database.GetGdpItems()),
 			format_value: (value) => _FormatValue(value, GDP_UNITS),
 			format_axis_value: (value, max_tick) => _FormatAxisValue(value, max_tick, GDP_UNITS),
 		},
@@ -67,7 +67,7 @@ function CreateIndicators(): IIndicator[] {
 			id: "gdp_pc",
 			title: "GDP PC",
 			tooltip: "GDP per capita, Current USD",
-			loader: WbYearlyLoader(gdp_pc_url),
+			loader: YearlyLoader(() => database.GetGdpPerCapitaItems()),
 			format_value: (value) => GDP_PC_FORMATTER.format(value),
 			format_axis_value: (value, max_tick) => _FormatAxisValue(value, max_tick, GDP_PC_UNITS),
 		},
@@ -75,7 +75,7 @@ function CreateIndicators(): IIndicator[] {
 			id: "pop",
 			title: "POP",
 			tooltip: "Total population",
-			loader: WbYearlyLoader(pop_url),
+			loader: YearlyLoader(() => database.GetPopulationItems()),
 			format_value: (value) => _FormatValue(value, POP_UNITS),
 			format_axis_value: (value, max_tick) => _FormatAxisValue(value, max_tick, POP_UNITS),
 		},

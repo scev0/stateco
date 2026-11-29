@@ -1,0 +1,8 @@
+Archive: scripts which download World Bank indicators as CSV archives
+(https://api.worldbank.org/v2/en/indicator/<code>?downloadformat=csv).
+
+The site does not use them any more: its database is written by the TypeScript scripts of the parent directory
+(fetch_economies.ts, fetch_pop.ts, fetch_gdp.ts, fetch_gdp_pc.ts), which use the JSON API of the World Bank.
+
+The scripts here are kept in case they are needed again. They write the files in the old format to data/csv,
+so they cannot damage the data of the site. Run them from the repository root: node tools/csv/fetch_pop.js

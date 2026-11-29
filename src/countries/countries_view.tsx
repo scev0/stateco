@@ -4,9 +4,8 @@ import { LineChart } from "../line_chart";
 import type { ILineChart, ILineChartPoint, ILineChartSeries } from "../line_chart";
 import { HideHTMLElement, InputSelect, RadioButtons, ShowHTMLElement } from "../view-utils";
 import type { IInputSelect, IInputSelectItem, IRadioButtons } from "../view-utils";
-import { WbEconomiesLoader } from "../wb/wb_economies_loader";
-import type { IWbEconomiesLoader } from "../wb/wb_economies_loader";
-import type { IWbYearlyLoader } from "../wb/wb_yearly_loader";
+import { DatabaseReader } from "../database/database_reader";
+import type { IEconomy } from "../database/types";
 
 export { CountriesView };
 export type { ICountriesView };
@@ -51,8 +50,10 @@ interface ICountriesView {
  */
 function CountriesView(): ICountriesView {
 
-	const m_economies_loader: IWbEconomiesLoader = WbEconomiesLoader();
-	const m_indicators: IIndicator[] = CreateIndicators();
+	const m_database = DatabaseReader();
+	let m_economies: IEconomy[] = [];                          // countries, territories and aggregates
+	let m_economy_names: Map<string, string> = new Map();      // names of the economies by code
+	const m_indicators: IIndicator[] = CreateIndicators(m_database);
 	let m_indicator: IIndicator = m_indicators[0];             // indicator shown on the chart
 	let m_requested_indicator: IIndicator = m_indicator;       // indicator chosen with the buttons, it can be loading
 	let m_is_load_started = false;
@@ -123,7 +124,7 @@ function CountriesView(): ICountriesView {
 
 		_ShowStatus("Loading…");
 		try {
-			await Promise.all([m_economies_loader.Load(), m_indicator.loader.Load()]);
+			[m_economies] = await Promise.all([m_database.GetEconomies(), m_indicator.loader.Load()]);
 		} catch(error) {
 			console.error("CountriesView:Load():", error);
 			m_is_load_started = false;
@@ -132,6 +133,7 @@ function CountriesView(): ICountriesView {
 		}
 		HideHTMLElement(m_status_el);
 
+		m_economy_names = new Map(m_economies.map((economy) => [economy.code, economy.name]));
 		m_all_items = _BuildSelectItems();
 		m_select_el.SetItems(m_all_items);
 		m_select_el.SetValue(WORLD_CODE);
@@ -143,27 +145,18 @@ function CountriesView(): ICountriesView {
 		ShowHTMLElement(m_status_el);
 	}
 
-	// Loader of the first indicator: it is loaded together with the page, so the names of the economies are taken from it
-	function _GetNamesLoader(): IWbYearlyLoader {
-		return m_indicators[0].loader;
-	}
-
 	function _GetName(code: string): string {
-		const row = _GetNamesLoader().GetRowByCode(code);
-		return row ? row.name : code;
+		return m_economy_names.get(code) || code;
 	}
 
 	// Countries and territories sorted by name, the world is the first
 	function _BuildSelectItems(): IInputSelectItem[] {
-		const items: IInputSelectItem[] = _GetNamesLoader().GetRows()
-			.filter((row) => {
-				const type = m_economies_loader.GetType(row.code);
-				return type === "country" || type === "territory";
-			})
+		const items: IInputSelectItem[] = m_economies
+			.filter((economy) => economy.type === "country" || economy.type === "territory")
 			.sort((a, b) => a.name.localeCompare(b.name, "en"))
-			.map((row) => ({ id: row.code, title: row.name }));
+			.map((economy) => ({ id: economy.code, title: economy.name }));
 
-		const world = _GetNamesLoader().GetRowByCode(WORLD_CODE);
+		const world = m_economies.find((economy) => economy.code === WORLD_CODE);
 		if(world) {
 			items.unshift({ id: world.code, title: world.name });
 		}

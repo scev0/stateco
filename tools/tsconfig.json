@@ -1,0 +1,21 @@
+{
+	"extends": "../tsconfig.json",
+	"compilerOptions": {
+		// The scripts are run by Node, which removes the types: tsc only checks them
+		"noEmit": true,
+		"target": "esnext",
+		"module": "esnext",
+		"moduleResolution": "bundler",
+		"allowImportingTsExtensions": true,
+		"lib": ["esnext", "dom"],
+		"types": []
+	},
+	"include": [
+		"./**/*.ts",
+		"../src/database/types.ts",
+		"../src/database/format.ts"
+	],
+	"exclude": [
+		"./csv"
+	]
+}

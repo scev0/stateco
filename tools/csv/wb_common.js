@@ -1,11 +1,13 @@
-// Code which is common for the scripts that download World Bank indicators (fetch_gdp.js, fetch_pop.js, ...)
+// Code which is common for the scripts that download World Bank indicators as CSV archives
+// (fetch_gdp.js, fetch_pop.js, ...). The scripts are archived, see README.
 
 const fs = require('fs/promises');
 const path = require('path');
 const AdmZip = require('adm-zip');
 
-// Directory for the generated data files (<repository root>/data)
-const DATA_DIR_PATH = path.join(__dirname, '..', 'data');
+// Directory for the generated data files (<repository root>/data/csv). The files are in the old format and the site
+// does not use them: the database of the site is written by the TypeScript scripts of the parent directory.
+const DATA_DIR_PATH = path.join(__dirname, '..', '..', 'data', 'csv');
 
 // File of economies which is written by fetch_gdp.js
 const ECONOMIES_FILE_NAME = 'wb_economies.dat';
