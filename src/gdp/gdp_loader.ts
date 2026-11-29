@@ -1,4 +1,4 @@
-import gdp_url from "../../data/gdp_cur_usd.dat";
+import gdp_url from "../../data/wb_gdp_cur_usd.dat";
 import economies_url from "../../data/wb_economies.dat";
 
 export { GdpLoader };
@@ -16,16 +16,16 @@ interface IGdpEconomy {
 
 interface IGdpLoader {
 	Load(): Promise<void>;
-	// Years of the columns of gdp_cur_usd.dat, in the order of IGdpEconomy.values
+	// Years of the columns of wb_gdp_cur_usd.dat, in the order of IGdpEconomy.values
 	GetYears(): number[];
-	// All rows of gdp_cur_usd.dat, including aggregates (World, regions, income groups)
+	// All rows of wb_gdp_cur_usd.dat, including aggregates (World, regions, income groups)
 	GetEconomies(): IGdpEconomy[];
 	GetEconomyByCode(code: string): IGdpEconomy | null;
 }
 
 
 /**
- * Loads data/gdp_cur_usd.dat (GDP by economies and years) and data/wb_economies.dat (types of economies).
+ * Loads data/wb_gdp_cur_usd.dat (GDP by economies and years) and data/wb_economies.dat (types of economies).
  */
 function GdpLoader(): IGdpLoader {
 
@@ -88,7 +88,7 @@ function GdpLoader(): IGdpLoader {
 	}
 
 	/**
-	 * Parses gdp_cur_usd.dat: a "Last Updated Date" line, then the header
+	 * Parses wb_gdp_cur_usd.dat: a "Last Updated Date" line, then the header
 	 * "Country Name,Country Code,1990,1991,..." and a row per economy
 	 */
 	function _ParseGdp(text: string, types: Map<string, GdpEconomyType>): void {

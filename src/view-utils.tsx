@@ -1,6 +1,8 @@
 
-export { Progressbar, Resizer, InputWithTitle, InputSelect };
-export type { IProgressbar, IResizer, IInputWithTitle, IInputSelect, IInputSelectItem };
+export { Progressbar, Resizer, InputWithTitle, InputSelect, RadioButtons };
+export type {
+	IProgressbar, IResizer, IInputWithTitle, IInputSelect, IInputSelectItem, IRadioButtons, IRadioButtonsItem
+};
 export { ShowHTMLElement, HideHTMLElement };
 
 
@@ -547,6 +549,86 @@ function InputSelect(props: {
 				_CloseList();
 				break;
 		}
+	}
+}
+
+
+interface IRadioButtonsItem {
+	id: string;         // value returned by GetValue() and passed to onchange
+	title: string;      // text of the button
+	tooltip?: string;   // tooltip of the button
+}
+
+interface IRadioButtons extends HTMLElement {
+	// Id of the selected button
+	GetValue: () => string;
+	// Selects the button with the given id, onchange is not called
+	SetValue: (id: string) => void;
+}
+
+// Number of the created groups, it makes unique names of the groups of radio inputs
+let g_radio_buttons_count = 0;
+
+/**
+ * Group of buttons which work as <input type="radio">: exactly one button is on, a click on another button
+ * turns it on and turns the previous one off. The buttons are native radio inputs, so the keyboard
+ * (arrows, Tab) works as usual.
+ */
+function RadioButtons(props: {
+							className?: string;
+							items: IRadioButtonsItem[];
+							value: string;   // id of the button which is on at the start
+							onchange?: (id: string) => void;
+						}): IRadioButtons
+{
+	g_radio_buttons_count++;
+	const group_name = `radio-buttons-${g_radio_buttons_count}`;
+
+	const m_input_els = new Map<string, HTMLInputElement>();   // radio inputs by id of the item
+
+	const m_elem: IRadioButtons =
+	<div className={ "radio-buttons" + (props.className ? " " + props.className : "") }>
+		{ props.items.map((item) => _CreateItemElem(item)) }
+	</div>;
+	m_elem.setAttribute("role", "radiogroup");
+
+	m_elem.GetValue = GetValue;
+	m_elem.SetValue = SetValue;
+
+	return m_elem;
+
+
+	function GetValue(): string {
+		let value = "";
+		m_input_els.forEach((input_el, id) => {
+			if(input_el.checked) {
+				value = id;
+			}
+		});
+		return value;
+	}
+
+	function SetValue(id: string): void {
+		const input_el = m_input_els.get(id);
+		if(input_el) {
+			input_el.checked = true;
+		}
+	}
+
+	// The input is hidden and the button is drawn by the title of the label, see "radio-buttons" in index.css
+	function _CreateItemElem(item: IRadioButtonsItem): HTMLElement {
+		const input_el: HTMLInputElement =
+			<input type="radio" name={ group_name } value={ item.id } checked={ item.id === props.value }
+				onchange={ () => props.onchange && props.onchange(item.id) }
+			/>;
+		m_input_els.set(item.id, input_el);
+
+		return (
+			<label className="radio-buttons-item" title={ item.tooltip || "" }>
+				{ input_el }
+				<span className="radio-buttons-title">{ item.title }</span>
+			</label>
+		);
 	}
 }
 

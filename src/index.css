@@ -552,6 +552,63 @@ body.resizing {
 }
 
 /* ==========================================================
+	 RadioButtons: group of buttons which work as radio inputs
+	 ========================================================== */
+.radio-buttons {
+	display: inline-flex;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: #ffffff;
+	overflow: hidden;
+}
+
+.radio-buttons .radio-buttons-item {
+	position: relative;
+	cursor: pointer;
+}
+
+.radio-buttons .radio-buttons-item + .radio-buttons-item {
+	border-left: 1px solid var(--line);
+}
+
+/* The radio input is not seen, but it takes the focus and the keys; the global "input" rule is overridden here */
+.radio-buttons .radio-buttons-item input {
+	position: absolute;
+	width: 0;
+	min-width: 0;
+	height: 0;
+	flex: none;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	opacity: 0;
+}
+
+.radio-buttons .radio-buttons-title {
+	display: block;
+	padding: 8px 18px;
+	font-weight: 600;
+	color: var(--muted);
+}
+
+.radio-buttons .radio-buttons-item:hover .radio-buttons-title {
+	background: #f7f9fd;
+	color: var(--ink);
+}
+
+/* Button which is on */
+.radio-buttons .radio-buttons-item input:checked + .radio-buttons-title,
+.radio-buttons .radio-buttons-item:hover input:checked + .radio-buttons-title {
+	background: var(--pale);
+	color: var(--blue);
+}
+
+.radio-buttons .radio-buttons-item input:focus-visible + .radio-buttons-title {
+	outline: 2px solid var(--blue);
+	outline-offset: -2px;
+}
+
+/* ==========================================================
 	 LineChart: SVG line chart with a tooltip
 	 ========================================================== */
 .line-chart {
@@ -687,6 +744,11 @@ body.resizing {
 }
 
 .countries-view .countries-view-toolbar {
+	margin-bottom: 14px;
+}
+
+/* Buttons of the indicators between the select and the chart */
+.countries-view .countries-view-indicators {
 	margin-bottom: 14px;
 }
 

@@ -1,9 +1,12 @@
-import { GdpLoader } from "../gdp/gdp_loader";
-import type { IGdpLoader } from "../gdp/gdp_loader";
+import { CreateIndicators } from "./indicators";
+import type { IIndicator } from "./indicators";
 import { LineChart } from "../line_chart";
 import type { ILineChart, ILineChartPoint, ILineChartSeries } from "../line_chart";
-import { HideHTMLElement, InputSelect, ShowHTMLElement } from "../view-utils";
-import type { IInputSelect, IInputSelectItem } from "../view-utils";
+import { HideHTMLElement, InputSelect, RadioButtons, ShowHTMLElement } from "../view-utils";
+import type { IInputSelect, IInputSelectItem, IRadioButtons } from "../view-utils";
+import { WbEconomiesLoader } from "../wb/wb_economies_loader";
+import type { IWbEconomiesLoader } from "../wb/wb_economies_loader";
+import type { IWbYearlyLoader } from "../wb/wb_yearly_loader";
 
 export { CountriesView };
 export type { ICountriesView };
@@ -12,7 +15,7 @@ export type { ICountriesView };
 // The chart starts from this year, the last year is taken from the data
 const FIRST_YEAR = 1990;
 
-// Code of the world in the GDP data: it is an aggregate, but it is the first and the default value of the select
+// Code of the world in the World Bank data: it is an aggregate, but it is the first and the default value of the select
 const WORLD_CODE = "WLD";
 
 // Colors of the charts (Tableau 10 palette with red moved to the first place). The first color is the color of the
@@ -35,19 +38,23 @@ interface ICompareItem {
 interface ICountriesView {
 	// Page element, built when the view is created. It is always the same element.
 	GetView: () => HTMLElement;
-	// Loads the data and shows the chart. The data is loaded only once, so it is safe to call it on each
-	// selection of the tab. If loading has failed, the next call tries again.
+	// Loads the data of the first indicator and shows the chart. The data is loaded only once, so it is safe to call
+	// it on each selection of the tab. If loading has failed, the next call tries again.
 	Load: () => Promise<void>;
 }
 
 
 /**
- * Page of the "Countries" tab: select of a country (or the world), the chart of its GDP by years and
- * a block to the right of the chart where more countries can be added to the chart for comparison.
+ * Page of the "Countries" tab: select of a country (or the world), buttons of the indicators (GDP, population, ...),
+ * the chart of the chosen indicator by years and a block to the right of the chart where more countries
+ * can be added to the chart for comparison.
  */
 function CountriesView(): ICountriesView {
 
-	const m_loader: IGdpLoader = GdpLoader();
+	const m_economies_loader: IWbEconomiesLoader = WbEconomiesLoader();
+	const m_indicators: IIndicator[] = CreateIndicators();
+	let m_indicator: IIndicator = m_indicators[0];             // indicator shown on the chart
+	let m_requested_indicator: IIndicator = m_indicator;       // indicator chosen with the buttons, it can be loading
 	let m_is_load_started = false;
 
 	let m_all_items: IInputSelectItem[] = [];   // all values of the selects: the world, countries and territories
@@ -57,6 +64,7 @@ function CountriesView(): ICountriesView {
 	let m_toggle_els: Map<string, HTMLElement> = new Map();   // buttons "Show / Hide" of the list, by economy code
 
 	let m_select_el: IInputSelect;
+	let m_indicators_el: IRadioButtons;
 	let m_compare_select_el: IInputSelect;
 	let m_legend_el: HTMLElement;
 	let m_chart_el: ILineChart;
@@ -66,13 +74,22 @@ function CountriesView(): ICountriesView {
 		<div className="countries-view-toolbar">
 			{ m_select_el = InputSelect({ placeholder: "Country", onchange: _OnCountryChange }) }
 		</div>
+		<div className="countries-view-indicators">
+			{ m_indicators_el = RadioButtons({
+				items: m_indicators.map((indicator) => ({
+					id: indicator.id, title: indicator.title, tooltip: indicator.tooltip
+				})),
+				value: m_indicator.id,
+				onchange: _OnIndicatorChange,
+			}) }
+		</div>
 		<div className="countries-view-chart-panel">
 			{ m_status_el = <div className="countries-view-status hidden" /> }
 			<div className="countries-view-chart-row">
 				<div className="countries-view-chart-box">
 					{ m_chart_el = LineChart({
-						format_axis_value: _FormatAxisValue,
-						format_tooltip_value: _FormatValue,
+						format_axis_value: m_indicator.format_axis_value,
+						format_tooltip_value: m_indicator.format_value,
 						no_data_text: "No data",
 					}) }
 				</div>
@@ -106,11 +123,11 @@ function CountriesView(): ICountriesView {
 
 		_ShowStatus("Loading…");
 		try {
-			await m_loader.Load();
+			await Promise.all([m_economies_loader.Load(), m_indicator.loader.Load()]);
 		} catch(error) {
 			console.error("CountriesView:Load():", error);
 			m_is_load_started = false;
-			_ShowStatus("Failed to load GDP data.");
+			_ShowStatus("Failed to load data.");
 			return;
 		}
 		HideHTMLElement(m_status_el);
@@ -126,18 +143,70 @@ function CountriesView(): ICountriesView {
 		ShowHTMLElement(m_status_el);
 	}
 
+	// Loader of the first indicator: it is loaded together with the page, so the names of the economies are taken from it
+	function _GetNamesLoader(): IWbYearlyLoader {
+		return m_indicators[0].loader;
+	}
+
+	function _GetName(code: string): string {
+		const row = _GetNamesLoader().GetRowByCode(code);
+		return row ? row.name : code;
+	}
+
 	// Countries and territories sorted by name, the world is the first
 	function _BuildSelectItems(): IInputSelectItem[] {
-		const items: IInputSelectItem[] = m_loader.GetEconomies()
-			.filter((economy) => economy.type === "country" || economy.type === "territory")
+		const items: IInputSelectItem[] = _GetNamesLoader().GetRows()
+			.filter((row) => {
+				const type = m_economies_loader.GetType(row.code);
+				return type === "country" || type === "territory";
+			})
 			.sort((a, b) => a.name.localeCompare(b.name, "en"))
-			.map((economy) => ({ id: economy.code, title: economy.name }));
+			.map((row) => ({ id: row.code, title: row.name }));
 
-		const world = m_loader.GetEconomyByCode(WORLD_CODE);
+		const world = _GetNamesLoader().GetRowByCode(WORLD_CODE);
 		if(world) {
 			items.unshift({ id: world.code, title: world.name });
 		}
 		return items;
+	}
+
+	// The buttons of the indicators. The data of an indicator is loaded when its button is pressed for the first time;
+	// the chart changes when the data is ready. If loading fails, the previous indicator stays and its button is on
+	// again, so the same button can be pressed once more to try again.
+	async function _OnIndicatorChange(id: string): Promise<void> {
+		const indicator = m_indicators.find((item) => item.id === id);
+		if(!indicator) {
+			return;
+		}
+		m_requested_indicator = indicator;
+
+		if(indicator.loader.IsLoaded()) {
+			HideHTMLElement(m_status_el);
+		} else {
+			_ShowStatus("Loading…");
+		}
+
+		try {
+			await indicator.loader.Load();
+		} catch(error) {
+			console.error("CountriesView:_OnIndicatorChange():", error);
+			if(m_requested_indicator === indicator) {
+				m_requested_indicator = m_indicator;
+				m_indicators_el.SetValue(m_indicator.id);
+				_ShowStatus(`Failed to load data: ${indicator.tooltip}`);
+			}
+			return;
+		}
+
+		// Another indicator was chosen while this one was loading
+		if(m_requested_indicator !== indicator) {
+			return;
+		}
+
+		HideHTMLElement(m_status_el);
+		m_indicator = indicator;
+		m_chart_el.SetFormat(indicator.format_axis_value, indicator.format_value);
+		_UpdateChart();
 	}
 
 	// The select above the chart: the chosen economy becomes the main one and its chart is shown. If it was added
@@ -190,27 +259,26 @@ function CountriesView(): ICountriesView {
 		const series: ILineChartSeries[] = [];
 
 		for(const item of _GetItems()) {
-			const economy_series = item.is_hidden ? null : _BuildSeries(item.code, item.color);
-			if(economy_series) {
-				series.push(economy_series);
+			if(!item.is_hidden) {
+				series.push(_BuildSeries(item.code, item.color));
 			}
 		}
 		m_chart_el.SetSeries(series);
 	}
 
-	function _BuildSeries(code: string, color: string): ILineChartSeries | null {
-		const economy = m_loader.GetEconomyByCode(code);
-		if(!economy) {
-			return null;
-		}
+	// Series of an economy for the shown indicator. If the indicator has no data of the economy, the series is empty.
+	function _BuildSeries(code: string, color: string): ILineChartSeries {
+		const row = m_indicator.loader.GetRowByCode(code);
 
 		const points: ILineChartPoint[] = [];
-		m_loader.GetYears().forEach((year, index) => {
-			if(year >= FIRST_YEAR) {
-				points.push({ x: year, y: economy.values[index] });
-			}
-		});
-		return { id: economy.code, name: economy.name, color, points };
+		if(row) {
+			m_indicator.loader.GetYears().forEach((year, index) => {
+				if(year >= FIRST_YEAR) {
+					points.push({ x: year, y: row.values[index] });
+				}
+			});
+		}
+		return { id: code, name: _GetName(code), color, points };
 	}
 
 	// List of the charts: color, name, the button which shows or hides the chart and, except the main chart,
@@ -227,8 +295,7 @@ function CountriesView(): ICountriesView {
 	}
 
 	function _CreateLegendItem(item: ICompareItem, is_removable: boolean): HTMLElement {
-		const economy = m_loader.GetEconomyByCode(item.code);
-		const name = economy ? economy.name : item.code;
+		const name = _GetName(item.code);
 
 		const swatch_el: HTMLElement = <span className="countries-view-legend-swatch" />;
 		swatch_el.style.background = item.color;
@@ -300,40 +367,4 @@ function CountriesView(): ICountriesView {
 		m_compare_select_el.SetDisabled(is_full);
 		m_compare_select_el.title = is_full ? `Maximum of ${MAX_SERIES_COUNT} charts` : "";
 	}
-}
-
-
-/**
- * GDP in the tooltip. The data is in US$ millions: 31338014 - "31.34T" (trillions),
- * 4168 - "4.17B" (billions), 765 - "765M" (millions).
- */
-function _FormatValue(value_millions: number): string {
-	if(value_millions >= 1e6) {
-		return (value_millions / 1e6).toFixed(2) + "T";
-	}
-	if(value_millions >= 1e3) {
-		return (value_millions / 1e3).toFixed(2) + "B";
-	}
-	return Math.round(value_millions) + "M";
-}
-
-/**
- * GDP on the vertical axis: all ticks of the axis use the same unit, chosen by the biggest value
- * of the axis: "20T", "0.5B", "40M". Zero is "0".
- */
-function _FormatAxisValue(value_millions: number, axis_max_millions: number): string {
-	if(value_millions === 0) {
-		return "0";
-	}
-
-	let divisor = 1;
-	let suffix = "M";
-	if(axis_max_millions >= 1e6) {
-		divisor = 1e6;
-		suffix = "T";
-	} else if(axis_max_millions >= 1e3) {
-		divisor = 1e3;
-		suffix = "B";
-	}
-	return parseFloat((value_millions / divisor).toFixed(2)) + suffix;
 }

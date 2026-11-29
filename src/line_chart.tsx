@@ -29,6 +29,9 @@ interface ILineChartProps {
 interface ILineChart extends HTMLElement {
 	// Replaces all lines of the chart. Several series are drawn in one plot area with common axes.
 	SetSeries: (series: ILineChartSeries[]) => void;
+	// Replaces the formatters of the values given when the chart was created (for example, for another unit)
+	SetFormat: (format_axis_value: ILineChartProps["format_axis_value"],
+				format_tooltip_value: ILineChartProps["format_tooltip_value"]) => void;
 }
 
 // Point of a series which can be hovered, with its position in pixels
@@ -84,6 +87,8 @@ const TOOLTIP_ARROW_OFFSET = 20;  // distance from the edge of the tooltip to th
 function LineChart(props: ILineChartProps): ILineChart {
 
 	let m_series: ILineChartSeries[] = [];
+	let m_format_axis_value = props.format_axis_value;
+	let m_format_tooltip_value = props.format_tooltip_value;
 	let m_hover_points: IHoverPoint[] = [];
 	let m_hover_max_distance = 10;   // maximum horizontal distance from the cursor to a hovered point, px
 	let m_marker_el: SVGElement | null = null;
@@ -105,6 +110,7 @@ function LineChart(props: ILineChartProps): ILineChart {
 	</div>;
 
 	m_elem.SetSeries = SetSeries;
+	m_elem.SetFormat = SetFormat;
 
 	new ResizeObserver(() => _Render()).observe(m_elem);
 
@@ -113,6 +119,13 @@ function LineChart(props: ILineChartProps): ILineChart {
 
 	function SetSeries(series: ILineChartSeries[]): void {
 		m_series = series.slice();
+		_Render();
+	}
+
+	function SetFormat(format_axis_value: ILineChartProps["format_axis_value"],
+					   format_tooltip_value: ILineChartProps["format_tooltip_value"]): void {
+		m_format_axis_value = format_axis_value;
+		m_format_tooltip_value = format_tooltip_value;
 		_Render();
 	}
 
@@ -194,7 +207,7 @@ function LineChart(props: ILineChartProps): ILineChart {
 				"class": "line-chart-label",
 				x: plot_left - 10, y: _Fixed(py), dy: "0.32em", "text-anchor": "end"
 			}, m_svg_el);
-			label_el.textContent = props.format_axis_value(value, max_tick);
+			label_el.textContent = m_format_axis_value(value, max_tick);
 		}
 
 		// Labels of the horizontal axis
@@ -294,7 +307,7 @@ function LineChart(props: ILineChartProps): ILineChart {
 		}
 
 		m_tooltip_title_el.textContent = `${point.series.name} (${point.x})`;
-		m_tooltip_value_el.textContent = props.format_tooltip_value(point.y);
+		m_tooltip_value_el.textContent = m_format_tooltip_value(point.y);
 		ShowHTMLElement(m_tooltip_el);
 
 		// Below the point and to the right of it, if there is enough room; otherwise above and to the left.
