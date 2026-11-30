@@ -1,4 +1,4 @@
-import type { IYearlyItem } from "../database/types";
+import type { IYearlyItem } from "../database/db_types";
 
 export { YearlyLoader };
 export type { IYearlyLoader, IYearlyRow };

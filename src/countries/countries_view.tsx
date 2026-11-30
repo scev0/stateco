@@ -4,8 +4,8 @@ import { LineChart } from "../line_chart";
 import type { ILineChart, ILineChartPoint, ILineChartSeries } from "../line_chart";
 import { HideHTMLElement, InputSelect, RadioButtons, ShowHTMLElement } from "../view-utils";
 import type { IInputSelect, IInputSelectItem, IRadioButtons } from "../view-utils";
-import { DatabaseReader } from "../database/database_reader";
-import type { IEconomy } from "../database/types";
+import { DatabaseReader } from "../database/db_reader";
+import type { IEconomy } from "../database/db_types";
 
 export { CountriesView };
 export type { ICountriesView };

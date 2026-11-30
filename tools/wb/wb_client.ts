@@ -1,9 +1,9 @@
 // Loading of the lists from the World Bank API page by page
 
-import type { IWbPaging } from "./wb_types.ts";
+import type { IWbPaging, IWbCountry, IWbIndicatorItem } from "./wb_types.ts";
 
-export { FetchWbPages };
-export type { IFetchWbPagesOptions };
+export { WorldBankClient };
+export type { IWorldBankClient, IFetchWbPagesOptions };
 
 
 interface IFetchWbPagesOptions {
@@ -13,10 +13,76 @@ interface IFetchWbPagesOptions {
 	timeout_ms?: number;        // time to wait for the answer
 }
 
-const DEFAULT_PER_PAGE = 1000;
+const DEFAULT_PER_PAGE = 5000;
 const DEFAULT_MAX_ATTEMPTS = 3;
 const DEFAULT_RETRY_DELAY_MS = 1000;
 const DEFAULT_TIMEOUT_MS = 30000;
+
+
+const COUNTRIES_URL = "https://api.worldbank.org/v2/country";
+/**
+ * example: https://api.worldbank.org/v2/country/all/indicator/NY.GDP.MKTP.CD?
+ *
+ * /indicator/NY.GDP.MKTP.CD;SP.POP.TOTL?format=json - several indicators for one request
+ * /country/RUS;USA;CHN/indicator/ - several countries
+ *
+ * Examples of query parameters:
+ *     date=1990:2026 date=2010;2015;2020 date=2020
+ *     per_page=1000
+ *     page=2
+ *     format=json
+ *     downloadformat=csv // zip-archive with csv
+ *     dataformat=table dataformat=list
+ */
+const INDICATOR_URL = "https://api.worldbank.org/v2/country/all/indicator/";
+
+
+interface IWorldBankClient {
+	GetCountries(): Promise<IWbCountry>;
+
+	GetGdp(start_year: number, end_year?: number): Promise<IWbIndicatorItem>;
+	GetGdpPerCapita(start_year: number, end_year?: number): Promise<IWbIndicatorItem>;
+	GetPopulation(start_year: number, end_year?: number): Promise<IWbIndicatorItem>;
+
+	GetGdpIndicatorCode(): string;
+	GetGdpPerCapitaIndicatorCode(): string;
+	GetPopulationIndicatorCode(): string;
+}
+
+function WorldBankClient(): void {
+
+	const self: IWorldBankClient = {
+		GetCountries: () => {
+			return _FetchWbPages<IWbCountry>(COUNTRIES_URL);
+		},
+
+		GetGdp: (start_year, end_year) => {
+			return _GetIndicator(self.GetGdpIndicatorCode(), start_year, end_year);
+		},
+		GetGdpPerCapita: (start_year, end_year) => {
+			return _GetIndicator(self.GetGdpPerCapitaIndicatorCode(), start_year, end_year);
+		},
+		GetPopulation: (start_year, end_year) => {
+			return _GetIndicator(self.GetPopulationIndicatorCode(), start_year, end_year);
+		},
+
+		GetGdpIndicatorCode: () => "NY.GDP.MKTP.CD",
+		GetGdpPerCapitaIndicatorCode: () => "NY.GDP.PCAP.CD",
+		GetPopulationIndicatorCode: () => "SP.POP.TOTL",
+	};
+	return self;
+
+
+	async function _GetIndicator(indicator_code: string,
+								 start_year: number,
+								 end_year?: number
+								 ): Promise<IWbIndicatorItem>
+	{
+		end_year = end_year || new Date().getFullYear();
+		const url = `${INDICATOR_URL}${indicator_code}?date=${start_year}:${end_year}`;
+		return _FetchWbPages<IWbIndicatorItem>(url);
+	}
+}
 
 
 /**
@@ -26,7 +92,7 @@ const DEFAULT_TIMEOUT_MS = 30000;
  *
  * @param url address without "format", "per_page" and "page" (they are added), it can have other parameters
  */
-async function FetchWbPages<T>(url: string, options: IFetchWbPagesOptions = {}): Promise<T[]> {
+async function _FetchWbPages<T>(url: string, options: IFetchWbPagesOptions = {}): Promise<T[]> {
 	const per_page = options.per_page || DEFAULT_PER_PAGE;
 	const items: T[] = [];
 

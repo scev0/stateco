@@ -5,7 +5,7 @@
 // Economies:  "Country Code,Country Name,Type" and a row per economy
 // Indicators: "Country Code,1990,1991,..." and a row per economy, an empty cell is "no data"
 
-import type { EconomyType, IEconomy, IYearlyItem } from "./types";
+import type { EconomyType, IEconomy, IYearlyItem } from "./db_types";
 
 export {
 	DATABASE_FILE_NAMES,
@@ -15,7 +15,7 @@ export {
 
 
 // Names of the files in the "data" folder. The browser imports the same files with literal paths,
-// see database_reader.ts: keep them equal.
+// see db_reader.ts: keep them equal.
 const DATABASE_FILE_NAMES = {
 	economies: "wb_economies.dat",
 	population: "wb_pop_total.dat",

@@ -1,11 +1,11 @@
 // Access to the database in Node: the data is written to the .dat files of the "data" folder.
-// The files are read in the browser by src/database/database_reader.ts.
+// The files are read in the browser by src/database/db_reader.ts.
 
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { DATABASE_FILE_NAMES, ParseEconomies, SerializeEconomies, SerializeYearlyItems } from "../src/database/format.ts";
-import type { IEconomy, IGdpItem, IGdpPerCapitaItem, IPopulationItem } from "../src/database/types.ts";
+import { DATABASE_FILE_NAMES, ParseEconomies, SerializeEconomies, SerializeYearlyItems } from "../src/database/db_serializer.ts";
+import type { IEconomy, IGdpItem, IGdpPerCapitaItem, IPopulationItem } from "../src/database/db_types.ts";
 
 export { DatabaseWriter };
 export type { IDatabaseWriter };
