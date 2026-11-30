@@ -1,4 +1,4 @@
-const { fetchYearlyIndicator, run } = require('./wb_common');
+const { fetchYearlyIndicator, run } = require('./wb-common');
 
 // World Bank indicator "GDP per capita (current US$)". Values are stored in US dollars rounded to an integer.
 run(() => fetchYearlyIndicator({
@@ -6,5 +6,5 @@ run(() => fetchYearlyIndicator({
 	entry_prefix: 'API_NY.GDP.PCAP.CD_DS2_en_csv_v2_',
 	title: 'GDP per capita',
 	value_divisor: 1,
-	output_file_name: 'wb_gdp_pc_cur_usd.dat'
+	output_file_name: 'wb-gdp-pc-cur-usd.dat'
 }));

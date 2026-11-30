@@ -1,11 +1,11 @@
 import { CreateIndicators } from "./indicators";
 import type { IIndicator } from "./indicators";
-import { LineChart } from "../line_chart";
-import type { ILineChart, ILineChartPoint, ILineChartSeries } from "../line_chart";
+import { LineChart } from "../line-chart";
+import type { ILineChart, ILineChartPoint, ILineChartSeries } from "../line-chart";
 import { HideHTMLElement, InputSelect, RadioButtons, ShowHTMLElement } from "../view-utils";
 import type { IInputSelect, IInputSelectItem, IRadioButtons } from "../view-utils";
-import { DatabaseReader } from "../database/db_reader";
-import type { IEconomy } from "../database/db_types";
+import { DatabaseReader } from "../database/db-reader";
+import type { IEconomy } from "../database/db-types";
 
 export { CountriesView };
 export type { ICountriesView };

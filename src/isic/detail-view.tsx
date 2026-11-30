@@ -6,10 +6,10 @@ import type {
 	IsicGroup,
 	IsicItem,
 	IsicSection,
-} from "./types";
-import { COMPANY_DATA } from "./company-data";
+} from "./isic-types";
+import { COMPANY_DATA } from "./data-companies";
 import { EXAMPLES } from "./examples";
-import { PRODUCT_EXAMPLES } from "./product-examples";
+import { PRODUCT_EXAMPLES } from "./data-product-examples";
 
 export { DetailView };
 export type { IDetailView, IDetailViewCallbacks };

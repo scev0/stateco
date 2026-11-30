@@ -1,13 +1,13 @@
 // Access to the database in the browser: the data is read from the .dat files of the "data" folder.
 // The files are written by the scripts of the "tools" folder (tools/db_writer.ts).
 
-import economies_url from "../../data/wb_economies.dat";
-import population_url from "../../data/wb_pop_total.dat";
-import gdp_url from "../../data/wb_gdp_cur_usd.dat";
-import gdp_pc_url from "../../data/wb_gdp_pc_cur_usd.dat";
+import economies_url from "../../data/wb-economies.dat";
+import population_url from "../../data/wb-pop-total.dat";
+import gdp_url from "../../data/wb-gdp-cur-usd.dat";
+import gdp_pc_url from "../../data/wb-gdp-pc-cur-usd.dat";
 
-import { ParseEconomies, ParseYearlyItems } from "./db_serializer";
-import type { IEconomy, IGdpItem, IGdpPerCapitaItem, IPopulationItem } from "./db_types";
+import { ParseEconomies, ParseYearlyItems } from "./db-serializer";
+import type { IEconomy, IGdpItem, IGdpPerCapitaItem, IPopulationItem } from "./db-types";
 
 export { DatabaseReader };
 export type { IDatabaseReader };

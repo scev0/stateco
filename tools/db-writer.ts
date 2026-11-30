@@ -4,8 +4,8 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { DATABASE_FILE_NAMES, ParseEconomies, SerializeEconomies, SerializeYearlyItems } from "../src/database/db_serializer.ts";
-import type { IEconomy, IGdpItem, IGdpPerCapitaItem, IPopulationItem } from "../src/database/db_types.ts";
+import { DATABASE_FILE_NAMES, ParseEconomies, SerializeEconomies, SerializeYearlyItems } from "../src/database/db-serializer.ts";
+import type { IEconomy, IGdpItem, IGdpPerCapitaItem, IPopulationItem } from "../src/database/db-types.ts";
 
 export { DatabaseWriter };
 export type { IDatabaseWriter };

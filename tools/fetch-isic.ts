@@ -26,7 +26,7 @@ async function FetchIsicStructure(url: string): Promise<void> {
 		// Create the data directory if it does not exist yet
 		await fs.mkdir(DATA_DIR_PATH, { recursive: true });
 
-		const output_path = path.join(DATA_DIR_PATH, "isic_structure.dat");
+		const output_path = path.join(DATA_DIR_PATH, "isic-structure.dat");
 		await fs.writeFile(output_path, content_to_save, "utf8");
 		console.log(`Успешно сохранено ${data.length} строк в файл: ${output_path}`);
 	} catch (error) {

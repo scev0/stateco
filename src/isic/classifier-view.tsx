@@ -1,15 +1,13 @@
 
-import type { IsicItem, IsicTree } from "./types";
-import { DetailView } from "./detail_view";
-import type { IDetailView } from "./detail_view";
-import { IsicTreeView } from "./isic_tree_view";
-import type { IIsicTreeView } from "./isic_tree_view";
-import { IsicStructureLoader } from "./isic_structure_loader";
+import type { IsicItem, IsicTree } from "./isic-types";
+import { DetailView } from "./detail-view";
+import type { IDetailView } from "./detail-view";
+import { IsicTreeView } from "./isic-tree-view";
+import type { IIsicTreeView } from "./isic-tree-view";
+import { IsicStructureLoader } from "./isic-structure-loader";
 
 import { Resizer } from "../view-utils";
 import type { IResizer } from "../view-utils";
-
-// import isic_structure_url from "./isic_structure.dat";
 
 export { ClassifierView };
 export type { IClassifierView };
@@ -69,7 +67,7 @@ function ClassifierView(): IClassifierView {
 	});
 
 	let tree_panel_el: HTMLElement;
-	let resizer: IResizer; // Splitter: drag with the mouse to change the width of the left column
+	let resizer_cm: IResizer; // Splitter: drag with the mouse to change the width of the left column
 	let layout_el: HTMLElement;
 
 	const header_el: HTMLElement = (
@@ -106,7 +104,7 @@ function ClassifierView(): IClassifierView {
 				<div className="layout">
 					{ tree_panel_el =
 						m_tree_view.CreateView() }
-					{ resizer =
+					{ resizer_cm =
 						<Resizer
 							min_left_width={MIN_LEFT_COLUMN_WIDTH}
 							min_right_width={MIN_RIGHT_COLUMN_WIDTH} />
@@ -132,7 +130,7 @@ function ClassifierView(): IClassifierView {
 	m_elem.appendChild(header_el);
 	m_elem.appendChild(main_el);
 
-	resizer.SetLayoutAndLeftPanelElems(layout_el, tree_panel_el);
+	resizer_cm.SetLayoutAndLeftPanelElems(layout_el, tree_panel_el);
 
 
 	return {

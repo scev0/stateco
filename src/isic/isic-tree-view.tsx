@@ -6,7 +6,7 @@ import type {
 	IsicItem,
 	IsicSection,
 	IsicTree
-} from "./types";
+} from "./isic-types";
 import { EXAMPLES } from "./examples";
 
 export { IsicTreeView };

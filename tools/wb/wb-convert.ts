@@ -1,7 +1,7 @@
 // Conversion of the World Bank answers to the types of the database
 
-import type { IWbCountry, IWbIndicatorItem } from "./wb_types.ts";
-import type { IEconomy, IYearlyItem } from "../../src/database/db_types.ts";
+import type { IWbCountry, IWbIndicatorItem } from "./wb-types.ts";
+import type { IEconomy, IYearlyItem } from "../../src/database/db-types.ts";
 
 export { TERRITORY_CODES, ConvertCountries, ConvertIndicatorItems };
 export type { IConvertIndicatorOptions, IConvertIndicatorResult };

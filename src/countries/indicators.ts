@@ -1,6 +1,6 @@
-import { YearlyLoader } from "./yearly_loader";
-import type { IYearlyLoader } from "./yearly_loader";
-import type { IDatabaseReader } from "../database/db_reader";
+import { YearlyLoader } from "./yearly-loader";
+import type { IYearlyLoader } from "./yearly-loader";
+import type { IDatabaseReader } from "../database/db-reader";
 
 export { CreateIndicators };
 export type { IIndicator };

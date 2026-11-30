@@ -1,4 +1,4 @@
-import type { GroupExample } from "./types";
+import type { GroupExample } from "./isic-types";
 
 export { EXAMPLES };
 

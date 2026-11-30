@@ -1,10 +1,10 @@
-import { ClassifierView } from "./isic/classifier_view";
-import type { IClassifierView } from "./isic/classifier_view";
-import { CountriesView } from "./countries/countries_view";
-import type { ICountriesView } from "./countries/countries_view";
-import { GdpView } from "./gdp/gdp_view";
-import { TabsView } from "./tabs_view";
-import type { ITabsView } from "./tabs_view";
+import { ClassifierView } from "./isic/classifier-view";
+import type { IClassifierView } from "./isic/classifier-view";
+import { CountriesView } from "./countries/countries-view";
+import type { ICountriesView } from "./countries/countries-view";
+import { GdpView } from "./gdp/gdp-view";
+import { TabsView } from "./tabs-view";
+import type { ITabsView } from "./tabs-view";
 
 export { App };
 

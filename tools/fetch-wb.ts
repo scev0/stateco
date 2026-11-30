@@ -2,13 +2,13 @@
 //
 // Run: node tools/fetch_wb.ts {command} or npm run fetch {command}
 
-import { DatabaseWriter } from "./db_writer.ts";
-import type { IDatabaseWriter } from "./db_writer.ts";
-import { WorldBankClient } from "./wb/wb_client.ts";
-import type { IWbCountry, IWbIndicatorItem } from "./wb/wb_types.ts";
-import { ConvertCountries, TERRITORY_CODES, ConvertIndicatorItems } from "./wb/wb_convert.ts";
+import { DatabaseWriter } from "./db-writer.ts";
+import type { IDatabaseWriter } from "./db-writer.ts";
+import { WorldBankClient } from "./wb/wb-client.ts";
+import type { IWbCountry, IWbIndicatorItem } from "./wb/wb-types.ts";
+import { ConvertCountries, TERRITORY_CODES, ConvertIndicatorItems } from "./wb/wb-convert.ts";
 
-import type { IEconomy, IYearlyItem } from "../src/database/db_types.ts";
+import type { IEconomy, IYearlyItem } from "../src/database/db-types.ts";
 
 
 // First year kept in the database

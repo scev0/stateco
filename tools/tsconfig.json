@@ -12,8 +12,8 @@
 	},
 	"include": [
 		"./**/*.ts",
-		"../src/database/db_types.ts",
-		"../src/database/db_serializer.ts"
+		"../src/database/db-types.ts",
+		"../src/database/db-serializer.ts"
 	],
 	"exclude": [
 		"./csv"

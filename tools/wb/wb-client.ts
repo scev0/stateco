@@ -1,6 +1,6 @@
 // Loading of the lists from the World Bank API page by page
 
-import type { IWbPaging, IWbCountry, IWbIndicatorItem } from "./wb_types.ts";
+import type { IWbPaging, IWbCountry, IWbIndicatorItem } from "./wb-types.ts";
 
 export { WorldBankClient };
 export type { IWorldBankClient, IFetchWbPagesOptions };

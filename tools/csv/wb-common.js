@@ -10,7 +10,7 @@ const AdmZip = require('adm-zip');
 const DATA_DIR_PATH = path.join(__dirname, '..', '..', 'data', 'csv');
 
 // File of economies which is written by fetch_gdp.js
-const ECONOMIES_FILE_NAME = 'wb_economies.dat';
+const ECONOMIES_FILE_NAME = 'wb-economies.dat';
 
 // First year kept in the output files
 const START_YEAR = 1990;

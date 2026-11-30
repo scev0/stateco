@@ -1,6 +1,6 @@
 const {
 	parseCsv, formatCsvField, downloadArchive, readArchiveText, convertYearlyCsv, writeDataFile, run
-} = require('./wb_common');
+} = require('./wb-common');
 
 // World Bank indicator "GDP (current US$)", served as a zip archive with CSV files inside
 const GDP_URL = 'https://api.worldbank.org/v2/en/indicator/NY.GDP.MKTP.CD?downloadformat=csv';
@@ -113,8 +113,8 @@ async function fetchGdp(url) {
 		console.warn(`Warning: territory codes not found in the metadata: ${missing_territories.join(', ')}`);
 	}
 
-	const gdp_path = await writeDataFile('wb_gdp_cur_usd.dat', gdp.lines);
-	const economies_path = await writeDataFile('wb_economies.dat', economies.lines);
+	const gdp_path = await writeDataFile('wb-gdp-cur-usd.dat', gdp.lines);
+	const economies_path = await writeDataFile('wb-economies.dat', economies.lines);
 
 	console.log(`Saved ${gdp.codes.length} rows to file: ${gdp_path}`);
 	console.log(`Saved ${economies.codes.size} economies to file: ${economies_path}`
