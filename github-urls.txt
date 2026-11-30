@@ -1,4 +1,4 @@
-e596f85
+15e66eb
 https://raw.githubusercontent.com/scev0/stateco/refs/heads/main/.editorconfig?v=6
 https://raw.githubusercontent.com/scev0/stateco/refs/heads/main/.gitignore?v=6
 https://raw.githubusercontent.com/scev0/stateco/refs/heads/main/README?v=6
