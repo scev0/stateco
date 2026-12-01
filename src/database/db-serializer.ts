@@ -15,7 +15,7 @@ export {
 
 
 // Names of the files in the "data" folder. The browser imports the same files with literal paths,
-// see db_reader.ts: keep them equal.
+// see db-reader.ts: keep them equal.
 const DATABASE_FILE_NAMES = {
 	economies: "wb-economies.dat",
 	population: "wb-pop-total.dat",

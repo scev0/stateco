@@ -1,5 +1,5 @@
 // Types of the data stored in the database (the .dat files of the "data" folder). The data is read in the browser
-// (db_reader.ts) and written by the scripts of the "tools" folder (tools/db_writer.ts).
+// (db-reader.ts) and written by the scripts of the "tools" folder (tools/db-writer.ts).
 // This file is used in both places, so it has no imports except types.
 
 export type { EconomyType, IEconomy, IYearlyItem, IPopulationItem, IGdpItem, IGdpPerCapitaItem };

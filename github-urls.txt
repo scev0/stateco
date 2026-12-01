@@ -1,6 +1,6 @@
-15e66eb
+a439ec3
 https://raw.githubusercontent.com/scev0/stateco/refs/heads/main/.editorconfig?v=6
-https://raw.githubusercontent.com/scev0/stateco/refs/heads/main/.gitignore?v=6
+https://raw.githubusercontent.com/scev0/stateco/refs/heads/main/.gitignore?v=7
 https://raw.githubusercontent.com/scev0/stateco/refs/heads/main/README?v=6
 https://raw.githubusercontent.com/scev0/stateco/refs/heads/main/data/isic-structure.dat?v=6
 https://raw.githubusercontent.com/scev0/stateco/refs/heads/main/data/wb-economies.dat?v=6
@@ -9,7 +9,8 @@ https://raw.githubusercontent.com/scev0/stateco/refs/heads/main/data/wb-gdp-pc-c
 https://raw.githubusercontent.com/scev0/stateco/refs/heads/main/data/wb-pop-total.dat?v=6
 https://raw.githubusercontent.com/scev0/stateco/refs/heads/main/package.json?v=6
 https://raw.githubusercontent.com/scev0/stateco/refs/heads/main/src/app.tsx?v=6
-https://raw.githubusercontent.com/scev0/stateco/refs/heads/main/src/countries/countries-view.tsx?v=6
+https://raw.githubusercontent.com/scev0/stateco/refs/heads/main/src/async-utils.ts?v=1
+https://raw.githubusercontent.com/scev0/stateco/refs/heads/main/src/countries/countries-view.tsx?v=7
 https://raw.githubusercontent.com/scev0/stateco/refs/heads/main/src/countries/indicators.ts?v=6
 https://raw.githubusercontent.com/scev0/stateco/refs/heads/main/src/countries/yearly-loader.ts?v=6
 https://raw.githubusercontent.com/scev0/stateco/refs/heads/main/src/database/db-reader.ts?v=6

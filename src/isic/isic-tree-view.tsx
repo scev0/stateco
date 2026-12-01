@@ -21,8 +21,7 @@ interface IIsicTreeViewHandlers {
 
 /** Left column: classifier tree (sections > divisions > groups) with search filter */
 interface IIsicTreeView {
-	/** Creates the column and returns its root element, the caller attaches it to the page */
-	CreateView(): HTMLElement;
+	GetView(): HTMLElement;
 
 	/** Passes the loaded classifier tree and draws it */
 	SetTree(tree: IsicTree): void;
@@ -49,15 +48,13 @@ interface IIsicTreeView {
  *
  * Usage:
  *   const view = IsicTreeView({ OnSelect });
- *   parent_el.appendChild(view.CreateView());
+ *   parent_el.appendChild(view.GetView());
  *   view.SetTree(tree);        // after the tree is loaded
  *   view.SetQuery("oil");      // on search input
  *
  * @param handlers  callbacks for the user actions
  */
 function IsicTreeView(handlers: IIsicTreeViewHandlers): IIsicTreeView {
-
-	// ----- State -----
 
 	// Loaded tree
 	let m_tree: IsicTree = {
@@ -83,14 +80,12 @@ function IsicTreeView(handlers: IIsicTreeViewHandlers): IIsicTreeView {
 
 	// Row that is highlighted now
 	let m_active_el: HTMLElement | null = null;
-
-	// ----- Elements -----
-	let m_view_el: HTMLElement;
 	let m_tree_el: HTMLElement;
 	let m_status_el: HTMLElement;
+	let m_elem = _CreateView();
 
 	return {
-		CreateView,
+		GetView: () => m_elem,
 		SetTree,
 		SetQuery,
 		SelectItem,
@@ -100,29 +95,6 @@ function IsicTreeView(handlers: IIsicTreeViewHandlers): IIsicTreeView {
 	};
 
 
-	// ==========================================================
-	// Interface
-	// ==========================================================
-
-	function CreateView(): HTMLElement {
-		m_view_el = (
-			<section className="panel">
-				<div className="head">
-					<h2>Дерево классификатора</h2>
-				</div>
-				{ m_tree_el =
-					<div className="tree">
-						<div className="loading">Загружаю структуру ISIC Rev.5…</div>
-					</div>
-				}
-				{ m_status_el =
-					<div className="status">Для загрузки дерева требуется интернет.</div>
-				}
-			</section>
-		);
-		return m_view_el;
-	}
-
 	function SetTree(tree: IsicTree): void {
 		m_tree = tree;
 
@@ -130,7 +102,7 @@ function IsicTreeView(handlers: IIsicTreeViewHandlers): IIsicTreeView {
 		const groups_count = Object.keys(m_tree.groups_by_code).length;
 
 		m_status_el.textContent =
-			`Загружено: ${m_tree.sections.length} разделов, ${divisions_count} подразделений, ${groups_count} групп.`;
+			`Loaded: ${m_tree.sections.length} sections, ${divisions_count} divisions, ${groups_count} groups.`;
 
 		_RenderTree();
 	}
@@ -166,16 +138,31 @@ function IsicTreeView(handlers: IIsicTreeViewHandlers): IIsicTreeView {
 		m_tree_el.replaceChildren(
 			<div className="empty">
 				{message}<br /><br />
-				Проверьте интернет-соединение или откройте официальный классификатор ООН по ссылке ниже.
+				Check the internet connection or open the official UN classification using the link below.
 			</div>
 		);
-		m_status_el.textContent = "Ошибка загрузки данных.";
+		m_status_el.textContent = "Failed to load data.";
 	}
 
 
-	// ==========================================================
-	// Helpers
-	// ==========================================================
+	function _CreateView(): HTMLElement {
+		const elem = (
+			<section className="panel">
+				<div className="head">
+					<h2>ISIC Rev.5 classifier tree</h2>
+				</div>
+				{ m_tree_el =
+					<div className="tree">
+						<div className="loading">Loading the ISIC Rev.5 structure…</div>
+					</div>
+				}
+				{ m_status_el =
+					<div className="status">An internet connection is required to load the tree.</div>
+				}
+			</section>
+		);
+		return elem;
+	}
 
 	// Unique key of an item: "s:A" for a section, "d:01" for a division, "g:011" for a group
 	function _GetItemKey(item: IsicItem): string {
@@ -241,7 +228,7 @@ function IsicTreeView(handlers: IIsicTreeViewHandlers): IIsicTreeView {
 		const title = example?.products || group.en;
 
 		const button_el: HTMLElement = (
-			<button className="groupBtn" onclick={() => _Select(group)}>
+			<button className="group-btn" onclick={() => _Select(group)}>
 				<span className="code">{group.code}</span>
 				<span className="name">{title}</span>
 			</button>
@@ -257,7 +244,7 @@ function IsicTreeView(handlers: IIsicTreeViewHandlers): IIsicTreeView {
 		const open_class = m_open_nodes.has(key) ? "open" : "";
 
 		const button_el: HTMLElement = (
-			<button className="divisionBtn" onclick={() => _OnNodeClick(division, division_el)}>
+			<button className="division-btn" onclick={() => _OnNodeClick(division, division_el)}>
 				<span className="code">{division.code}</span>
 				<span className="name">{division.ru}</span>
 				<span className="chev">›</span>
@@ -283,7 +270,7 @@ function IsicTreeView(handlers: IIsicTreeViewHandlers): IIsicTreeView {
 		const open_class = m_open_nodes.has(key) ? "open" : "";
 
 		const button_el: HTMLElement = (
-			<button className="sectionBtn" onclick={() => _OnNodeClick(section, section_el)}>
+			<button className="section-btn" onclick={() => _OnNodeClick(section, section_el)}>
 				<span className="code">{section.code}</span>
 				<span className="name">{section.ru}</span>
 				<span className="chev">›</span>

@@ -48,9 +48,9 @@ function IsicStructureLoader(): IIsicStructureLoader {
 	}
 
 	/**
-	 * Разбор TypeScript-файла со структурой: строки вида ["01", "Crop and animal production"],
+	 * Parse TypeScript-file with structure: strings like ["01", "Crop and animal production"],
 	 *
-	 * @param text  текст файла со структурой
+	 * @param text  Text of file
 	 */
 	function _ParseRows(text: string): IsicRow[] {
 		const rows: IsicRow[] = [];
@@ -70,7 +70,7 @@ function IsicStructureLoader(): IIsicStructureLoader {
 	}
 
 	/**
-	 * Построение дерева по длине кода: 1 символ — раздел, 2 — подразделение, 3 — группа
+	 * Building the tree by code length: 1 character is a section, 2 is a division, 3 is a group
 	 *
 	 * @param rows fields of the structure in the order they appear in the source file
 	 */

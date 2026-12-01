@@ -52,11 +52,13 @@ interface ICountriesView {
 function CountriesView(): ICountriesView {
 
 	const m_database = DatabaseReader();
-	let m_economies: IEconomy[] = [];                          // countries, territories and aggregates
-	let m_economy_names: Map<string, string> = new Map();      // names of the economies by code
+	let m_economies: IEconomy[] = [];                       // countries, territories and aggregates
+	let m_economy_names: Map<string, string> = new Map();   // names of the economies by code
+
 	const m_indicators: IIndicator[] = CreateIndicators(m_database);
-	let m_indicator: IIndicator = m_indicators[0];             // indicator shown on the chart
-	let m_requested_indicator: IIndicator = m_indicator;       // indicator chosen with the buttons, it can be loading
+	let m_indicator: IIndicator = m_indicators[0];          // indicator shown on the chart
+	let m_requested_indicator: IIndicator = m_indicator;    // indicator chosen with the buttons, it can be loading
+
 	let m_is_load_started = false;
 	const m_loading_manager = LoadingStatusManager(_ShowLoadingStatus, _HideLoadingStatus);
 
@@ -66,63 +68,29 @@ function CountriesView(): ICountriesView {
 	let m_compare_items: ICompareItem[] = [];   // economies added for comparison, in the order of adding
 	let m_toggle_els: Map<string, HTMLElement> = new Map();   // buttons "Show / Hide" of the list, by economy code
 
-	let m_select_el: IInputSelect;
-	let m_indicators_el: IRadioButtons;
-	let m_compare_select_el: IInputSelect;
+	let m_select_cm: IInputSelect;
+	let m_indicators_cm: IRadioButtons;
+	let m_compare_select_cm: IInputSelect;
 	let m_legend_el: HTMLElement;
-	let m_chart_el: ILineChart;
+	let m_chart_cm: ILineChart;
 	let m_status_el: HTMLElement;
-	const m_elem: HTMLElement =
-	<div className="countries-view">
-		<div className="countries-view-toolbar">
-			{ m_select_el = InputSelect({ placeholder: "Country", onchange: _OnCountryChange }) }
-		</div>
-		<div className="countries-view-indicators">
-			{ m_indicators_el = RadioButtons({
-				items: m_indicators.map((indicator) => ({
-					id: indicator.id, title: indicator.title, tooltip: indicator.tooltip
-				})),
-				value: m_indicator.id,
-				onchange: _OnIndicatorChange,
-			}) }
-		</div>
-		<div className="countries-view-chart-panel">
-			{ m_status_el = <div className="countries-view-status hidden" /> }
-			<div className="countries-view-chart-row">
-				<div className="countries-view-chart-box">
-					{ m_chart_el = LineChart({
-						format_axis_value: m_indicator.format_axis_value,
-						format_tooltip_value: m_indicator.format_value,
-						no_data_text: "No data",
-					}) }
-				</div>
-				<div className="countries-view-compare">
-					<div className="countries-view-compare-title">Select to compare:</div>
-					{ m_compare_select_el = InputSelect({ placeholder: "Country", onchange: _OnCompareChange }) }
-					{ m_legend_el = <div className="countries-view-legend" /> }
-				</div>
-			</div>
-		</div>
-	</div>;
-
-	// There is nothing to select until the data is loaded
-	m_compare_select_el.SetDisabled(true);
+	const m_elem = _CreateView();
 
 	return {
-		GetView,
+		GetView: () => m_elem,
 		Load,
 	};
 
-
-	function GetView(): HTMLElement {
-		return m_elem;
-	}
 
 	async function Load(): Promise<void> {
 		if(m_is_load_started) {
 			return;
 		}
 		m_is_load_started = true;
+
+		// The status "Loading…" appears only if loading is slow, so the message of the previous failed attempt
+		// is removed here, otherwise it would stay on the screen until then
+		_HideStatus();
 
 		try {
 			[m_economies] = await Promise.all([
@@ -132,16 +100,62 @@ function CountriesView(): ICountriesView {
 		} catch(error) {
 			console.error("CountriesView:Load():", error);
 			m_is_load_started = false;
-			m_loading_manager.Cancel();
+			m_loading_manager.Cancel(); // the other request can be still running
 			_ShowStatus("Failed to load data.");
 			return;
 		}
 
+		// The loading manager hides the status only if it has shown it, and it could be cancelled by choosing
+		// another indicator, so the status is hidden here explicitly
+		_HideLoadingStatus();
+
 		m_economy_names = new Map(m_economies.map((economy) => [economy.code, economy.name]));
 		m_all_items = _BuildSelectItems();
-		m_select_el.SetItems(m_all_items);
-		m_select_el.SetValue(WORLD_CODE);
+		m_select_cm.SetItems(m_all_items);
+		m_select_cm.SetValue(WORLD_CODE);
 		_Refresh();
+	}
+
+
+	function _CreateView(): HTMLElement {
+		const elem =
+		<div className="countries-view">
+			<div className="countries-view-toolbar">
+				{ m_select_cm = InputSelect({ placeholder: "Country", onchange: _OnCountryChange }) }
+			</div>
+			<div className="countries-view-indicators">
+				{ m_indicators_cm = RadioButtons({
+					items: m_indicators.map((indicator) => ({
+						id: indicator.id, title: indicator.title, tooltip: indicator.tooltip
+					})),
+					value: m_indicator.id,
+					onchange: _OnIndicatorChange,
+				}) }
+			</div>
+			<div className="countries-view-chart-panel">
+				{ m_status_el = <div className="countries-view-status hidden" /> }
+				<div className="countries-view-chart-row">
+					<div className="countries-view-chart-box">
+						{ m_chart_cm = LineChart({
+							format_axis_value: m_indicator.format_axis_value,
+							format_tooltip_value: m_indicator.format_value,
+							no_data_text: "No data",
+						}) }
+					</div>
+					<div className="countries-view-compare">
+						<div className="countries-view-compare-title">Select to compare:</div>
+						{ m_compare_select_cm =
+							InputSelect({ placeholder: "Country", onchange: _OnCompareChange }) }
+						{ m_legend_el = <div className="countries-view-legend" /> }
+					</div>
+				</div>
+			</div>
+		</div>;
+
+		// There is nothing to select until the data is loaded
+		m_compare_select_cm.SetDisabled(true);
+
+		return elem;
 	}
 
 	function _ShowStatus(text: string): void {
@@ -149,12 +163,16 @@ function CountriesView(): ICountriesView {
 		ShowHTMLElement(m_status_el);
 	}
 
+	function _HideStatus(): void {
+		HideHTMLElement(m_status_el);
+	}
+
 	function _ShowLoadingStatus(): void {
 		_ShowStatus("Loading…");
 	}
 
 	function _HideLoadingStatus(): void {
-		HideHTMLElement(m_status_el);
+		_HideStatus();
 	}
 
 	function _GetName(code: string): string {
@@ -176,8 +194,9 @@ function CountriesView(): ICountriesView {
 	}
 
 	// The buttons of the indicators. The data of an indicator is loaded when its button is pressed for the first time;
-	// the chart changes when the data is ready. If loading fails, the previous indicator stays and its button is on
-	// again, so the same button can be pressed once more to try again.
+	// the chart changes when the data is ready. The status "Loading…" is shown only if loading is slow. If loading
+	// fails, the previous indicator stays and its button is on again, so the same button can be pressed once more
+	// to try again.
 	async function _OnIndicatorChange(id: string): Promise<void> {
 		const indicator = m_indicators.find((item) => item.id === id);
 		if(!indicator) {
@@ -185,14 +204,19 @@ function CountriesView(): ICountriesView {
 		}
 		m_requested_indicator = indicator;
 
+		// The status "Loading…" appears only if loading is slow, so the message of the previous failure
+		// is removed here, otherwise it would stay on the screen until then
+		_HideStatus();
+
 		try {
-			m_loading_manager.Cancel(); // if previous selected indicator is still in loading state
+			// The previously chosen indicator can be still loading: it should not affect the status anymore
+			m_loading_manager.Cancel();
 			await m_loading_manager.Load(() => indicator.loader.Load());
 		} catch(error) {
 			console.error("CountriesView:_OnIndicatorChange():", error);
 			if(m_requested_indicator === indicator) {
 				m_requested_indicator = m_indicator;
-				m_indicators_el.SetValue(m_indicator.id);
+				m_indicators_cm.SetValue(m_indicator.id);
 				_ShowStatus(`Failed to load data: ${indicator.tooltip}`);
 			}
 			return;
@@ -205,7 +229,7 @@ function CountriesView(): ICountriesView {
 
 		_HideLoadingStatus();
 		m_indicator = indicator;
-		m_chart_el.SetFormat(indicator.format_axis_value, indicator.format_value);
+		m_chart_cm.SetFormat(indicator.format_axis_value, indicator.format_value);
 		_UpdateChart();
 	}
 
@@ -263,7 +287,7 @@ function CountriesView(): ICountriesView {
 				series.push(_BuildSeries(item.code, item.color));
 			}
 		}
-		m_chart_el.SetSeries(series);
+		m_chart_cm.SetSeries(series);
 	}
 
 	// Series of an economy for the shown indicator. If the indicator has no data of the economy, the series is empty.
@@ -361,10 +385,10 @@ function CountriesView(): ICountriesView {
 		const used_codes = new Set<string>([m_main_code]);
 		m_compare_items.forEach((item) => used_codes.add(item.code));
 
-		m_compare_select_el.SetItems(m_all_items.filter((item) => !used_codes.has(item.id)));
+		m_compare_select_cm.SetItems(m_all_items.filter((item) => !used_codes.has(item.id)));
 
 		const is_full = used_codes.size >= MAX_SERIES_COUNT;
-		m_compare_select_el.SetDisabled(is_full);
-		m_compare_select_el.title = is_full ? `Maximum of ${MAX_SERIES_COUNT} charts` : "";
+		m_compare_select_cm.SetDisabled(is_full);
+		m_compare_select_cm.title = is_full ? `Maximum of ${MAX_SERIES_COUNT} charts` : "";
 	}
 }

@@ -28,9 +28,7 @@ interface IDetailViewCallbacks {
 
 /** Right column: card of the selected section, division or group */
 interface IDetailView {
-	/** Creates the column and returns its root element, the caller attaches it to the page */
-	CreateView(): HTMLElement;
-
+	GetView(): HTMLElement;
 	/** Redraws the card for the given item; null restores the "nothing selected" placeholder */
 	UpdateView(item: IsicItem | null): void;
 }
@@ -41,7 +39,7 @@ interface IDetailView {
  *
  * Usage:
  *   const view = DetailView({ OnGotoDivision, OnGotoGroup });
- *   parent_el.appendChild(view.CreateView());
+ *   parent_el.appendChild(view.GetView());
  *   view.UpdateView(group);    // when another item is selected
  *
  * @param callbacks  callbacks for the links inside the card
@@ -52,38 +50,15 @@ function DetailView(callbacks: IDetailViewCallbacks): IDetailView {
 	// Kept here so the user's choice survives switching to another group.
 	let m_products_open = true;
 
-	// ----- Elements -----
-	let m_view_el: HTMLElement;
 	let m_title_el: HTMLElement;
 	let m_body_el: HTMLElement;
+	const m_elem = _CreateView();
 
 	return {
-		CreateView,
+		GetView: () => m_elem,
 		UpdateView
 	};
 
-
-	// ==========================================================
-	// Interface
-	// ==========================================================
-
-	function CreateView(): HTMLElement {
-		m_view_el = (
-			<aside className="panel detail">
-				<div className="head">
-					{ m_title_el =
-						<h2 />
-					}
-				</div>
-				{ m_body_el =
-					<div className="detailBody" />
-				}
-			</aside>
-		);
-		_ShowPlaceholder();
-
-		return m_view_el;
-	}
 
 	function UpdateView(item: IsicItem | null): void {
 		if(item === null) {
@@ -101,9 +76,23 @@ function DetailView(callbacks: IDetailViewCallbacks): IDetailView {
 	}
 
 
-	// ==========================================================
-	// Helpers
-	// ==========================================================
+	function _CreateView(): HTMLElement {
+		const elem = (
+			<aside className="panel detail">
+				<div className="head">
+					{ m_title_el =
+						<h2 />
+					}
+				</div>
+				{ m_body_el =
+					<div className="detail-body" />
+				}
+			</aside>
+		);
+		_ShowPlaceholder();
+
+		return elem;
+	}
 
 	// Companies of a group (level 3), sorted by market capitalization, largest first
 	function _GetCompaniesForGroup(group_code: string): CompanyInfo[] {
@@ -112,16 +101,16 @@ function DetailView(callbacks: IDetailViewCallbacks): IDetailView {
 			.sort((a, b) => b.cap - a.cap);
 	}
 
-	// Capitalization text: billions of USD to a readable string; private companies get "Оценка:" prefix
+	// Capitalization text: billions of USD to a readable string; estimated values get the "Estimate:" prefix
 	function _FormatCap(cap_billion: number, estimated: boolean | undefined): string {
 		let value_text: string;
 		if(cap_billion >= 1000) {
 			const trln = (cap_billion / 1000).toFixed(1).replace(/\.0$/, "");
-			value_text = `$${trln} трлн`;
+			value_text = `$${trln} trillion`;
 		} else {
-			value_text = `$${cap_billion} млрд`;
+			value_text = `$${cap_billion} billion`;
 		}
-		return estimated ? `Оценка: ${value_text}` : value_text;
+		return estimated ? `Estimate: ${value_text}` : value_text;
 	}
 
 
@@ -137,10 +126,10 @@ function DetailView(callbacks: IDetailViewCallbacks): IDetailView {
 
 	// Initial state: nothing is selected
 	function _ShowPlaceholder(): void {
-		_ShowDetail("Карточка", [
+		_ShowDetail("Card", [
 			<div className="empty">
-				Выберите раздел, подразделение или группу слева.<br /><br />
-				Например: 252 — производство оружия и боеприпасов.
+				Select a section, a division or a group on the left.<br /><br />
+				For example: 252 — manufacture of weapons and ammunition.
 			</div>
 		]);
 	}
@@ -151,27 +140,27 @@ function DetailView(callbacks: IDetailViewCallbacks): IDetailView {
 
 		// The division code is kept in the closure, not in an HTML attribute
 		const division_links = section.divisions.map((division) => (
-			<button className="groupLink" onclick={() => callbacks.OnGotoDivision(division.code)}>
+			<button className="group-link" onclick={() => callbacks.OnGotoDivision(division.code)}>
 				<span className="code">{division.code}</span>
 				<span className="info">
 					{division.ru}
-					<small>{division.groups.length ? `Групп: ${division.groups.length}` : "Нет групп третьего уровня"}</small>
+					<small>{division.groups.length ? `Groups: ${division.groups.length}` : "No third-level groups"}</small>
 				</span>
 			</button>
 		));
 
 		const divisions_block = division_links.length
 			? division_links
-			: [<p className="muted">В этом разделе нет подразделений.</p>];
+			: [<p className="muted">This section has no divisions.</p>];
 
-		_ShowDetail(`Раздел ${section.code}`, [
+		_ShowDetail(`Section ${section.code}`, [
 			<h2>{section.ru}</h2>,
 			<div className="official">{section.en}</div>,
 
-			<h3>Состав раздела</h3>,
-			<p className="muted">{`Подразделений: ${section.divisions.length}; групп: ${groups_total}`}</p>,
+			<h3>Section contents</h3>,
+			<p className="muted">{`Divisions: ${section.divisions.length}; groups: ${groups_total}`}</p>,
 
-			<h3>{`Подразделения (${section.divisions.length})`}</h3>,
+			<h3>{`Divisions (${section.divisions.length})`}</h3>,
 			...divisions_block
 		]);
 	}
@@ -185,7 +174,7 @@ function DetailView(callbacks: IDetailViewCallbacks): IDetailView {
 			const example: GroupExample | undefined = EXAMPLES[group.code];
 
 			return (
-				<button className="groupLink" onclick={() => callbacks.OnGotoGroup(group.code)}>
+				<button className="group-link" onclick={() => callbacks.OnGotoGroup(group.code)}>
 					<span className="code">{group.code}</span>
 					<span className="info">
 						{example?.products || group.en}
@@ -196,16 +185,16 @@ function DetailView(callbacks: IDetailViewCallbacks): IDetailView {
 
 		const groups_block = group_links.length
 			? group_links
-			: [<p className="muted">В этом подразделении нет групп третьего уровня.</p>];
+			: [<p className="muted">This division has no third-level groups.</p>];
 
-		_ShowDetail(`Подраздел ${section.code} / ${division.code}`, [
+		_ShowDetail(`Division ${section.code} / ${division.code}`, [
 			<h2>{division.ru}</h2>,
 			<div className="official">{division.en}</div>,
 
-			<h3>Раздел</h3>,
+			<h3>Section</h3>,
 			<p className="muted">{`${section.code} — ${section.ru}`}</p>,
 
-			<h3>{`Группы в подразделении (${division.groups.length})`}</h3>,
+			<h3>{`Groups in the division (${division.groups.length})`}</h3>,
 			...groups_block
 		]);
 	}
@@ -215,7 +204,7 @@ function DetailView(callbacks: IDetailViewCallbacks): IDetailView {
 		const example: GroupExample | undefined = EXAMPLES[group.code];
 
 		const products_text = example?.products
-			|| "Виды деятельности и результаты работ, перечисленные в официальном названии группы.";
+			|| "Activities and results of work listed in the official name of the group.";
 
 		// Detailed list of examples if there is one, otherwise the short text
 		const product_items: string[] | undefined = PRODUCT_EXAMPLES[group.code];
@@ -237,25 +226,25 @@ function DetailView(callbacks: IDetailViewCallbacks): IDetailView {
 					))}
 				</ul>
 			)
-			: <p className="muted">Для этой группы компании пока не подобраны.</p>;
+			: <p className="muted">No companies have been selected for this group yet.</p>;
 
 		// Remember whether the "Products and services" block is expanded or collapsed
 		const products_el: HTMLDetailsElement = (
 			<details className="collapsible" open={m_products_open}
 				ontoggle={() => { m_products_open = products_el.open; }}>
-				<summary>Примеры продукции и услуг</summary>
+				<summary>Examples of products and services</summary>
 				{products_list}
 			</details>
 		);
 
-		_ShowDetail(`Группа ${group.section} / ${group.division} / ${group.code}`, [
+		_ShowDetail(`Group ${group.section} / ${group.division} / ${group.code}`, [
 			<h2>{example?.products || group.en}</h2>,
 			<div className="official">{group.en}</div>,
 
 			products_el,
 
 			<details className="collapsible" open={companies.length > 0}>
-				<summary>Примеры компаний</summary>
+				<summary>Examples of companies</summary>
 				{companies_block}
 			</details>
 		]);

@@ -29,7 +29,7 @@ interface IDatabaseReader {
  * Reader of the database. A file is loaded once, so the methods can be called any number of times;
  * if loading has failed, the next call tries again.
  *
- * The imports of the files above must be equal to DATABASE_FILE_NAMES in format.ts (webpack needs literal paths).
+ * The imports of the files above must be equal to DATABASE_FILE_NAMES in db-serializer.ts (webpack needs literal paths).
  */
 function DatabaseReader(): IDatabaseReader {
 
