@@ -2,6 +2,7 @@ import { CreateIndicators } from "./indicators";
 import type { IIndicator } from "./indicators";
 import { LineChart } from "../line-chart";
 import type { ILineChart, ILineChartPoint, ILineChartSeries } from "../line-chart";
+import { LoadingStatusManager } from "../async-utils";
 import { HideHTMLElement, InputSelect, RadioButtons, ShowHTMLElement } from "../view-utils";
 import type { IInputSelect, IInputSelectItem, IRadioButtons } from "../view-utils";
 import { DatabaseReader } from "../database/db-reader";
@@ -57,6 +58,7 @@ function CountriesView(): ICountriesView {
 	let m_indicator: IIndicator = m_indicators[0];             // indicator shown on the chart
 	let m_requested_indicator: IIndicator = m_indicator;       // indicator chosen with the buttons, it can be loading
 	let m_is_load_started = false;
+	const m_loading_manager = LoadingStatusManager(_ShowLoadingStatus, _HideLoadingStatus);
 
 	let m_all_items: IInputSelectItem[] = [];   // all values of the selects: the world, countries and territories
 	let m_main_code = WORLD_CODE;               // economy selected above the chart, it cannot be removed
@@ -122,16 +124,18 @@ function CountriesView(): ICountriesView {
 		}
 		m_is_load_started = true;
 
-		_ShowStatus("Loading…");
 		try {
-			[m_economies] = await Promise.all([m_database.GetEconomies(), m_indicator.loader.Load()]);
+			[m_economies] = await Promise.all([
+				m_loading_manager.Load(() => m_database.GetEconomies()),
+				m_loading_manager.Load(() => m_indicator.loader.Load())
+			]);
 		} catch(error) {
 			console.error("CountriesView:Load():", error);
 			m_is_load_started = false;
+			m_loading_manager.Cancel();
 			_ShowStatus("Failed to load data.");
 			return;
 		}
-		HideHTMLElement(m_status_el);
 
 		m_economy_names = new Map(m_economies.map((economy) => [economy.code, economy.name]));
 		m_all_items = _BuildSelectItems();
@@ -143,6 +147,14 @@ function CountriesView(): ICountriesView {
 	function _ShowStatus(text: string): void {
 		m_status_el.textContent = text;
 		ShowHTMLElement(m_status_el);
+	}
+
+	function _ShowLoadingStatus(): void {
+		_ShowStatus("Loading…");
+	}
+
+	function _HideLoadingStatus(): void {
+		HideHTMLElement(m_status_el);
 	}
 
 	function _GetName(code: string): string {
@@ -173,14 +185,9 @@ function CountriesView(): ICountriesView {
 		}
 		m_requested_indicator = indicator;
 
-		if(indicator.loader.IsLoaded()) {
-			HideHTMLElement(m_status_el);
-		} else {
-			_ShowStatus("Loading…");
-		}
-
 		try {
-			await indicator.loader.Load();
+			m_loading_manager.Cancel(); // if previous selected indicator is still in loading state
+			await m_loading_manager.Load(() => indicator.loader.Load());
 		} catch(error) {
 			console.error("CountriesView:_OnIndicatorChange():", error);
 			if(m_requested_indicator === indicator) {
@@ -196,7 +203,7 @@ function CountriesView(): ICountriesView {
 			return;
 		}
 
-		HideHTMLElement(m_status_el);
+		_HideLoadingStatus();
 		m_indicator = indicator;
 		m_chart_el.SetFormat(indicator.format_axis_value, indicator.format_value);
 		_UpdateChart();
