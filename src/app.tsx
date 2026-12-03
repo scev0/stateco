@@ -1,4 +1,4 @@
-
+import { DatabaseReader } from "./database/db-reader";
 import { DataProvider } from "./database/data-provider";
 import type { IDataProvider } from "./database/data-provider";
 
@@ -30,7 +30,7 @@ function App() {
 
 
 	function Init(): void {
-		m_data_provider = DataProvider();
+		m_data_provider = DataProvider(DatabaseReader());
 
 		m_body_el = document.body || <div />;
 

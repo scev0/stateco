@@ -33,9 +33,6 @@ interface IDatabaseReader {
  */
 function DatabaseReader(): IDatabaseReader {
 
-	const m_texts = new Map<string, Promise<string>>();   // texts of the files by address
-
-
 	return {
 		GetEconomies: async () => ParseEconomies(await _LoadText(economies_url)),
 		GetPopulationItems: async () => ParseYearlyItems(await _LoadText(population_url)),
@@ -43,20 +40,7 @@ function DatabaseReader(): IDatabaseReader {
 		GetGdpPerCapitaItems: async () => ParseYearlyItems(await _LoadText(gdp_pc_url)),
 	};
 
-
-	function _LoadText(url: string): Promise<string> {
-		let text = m_texts.get(url);
-		if(text === undefined) {
-			text = _Fetch(url).catch((error: unknown) => {
-				m_texts.delete(url);
-				throw error;
-			});
-			m_texts.set(url, text);
-		}
-		return text;
-	}
-
-	async function _Fetch(url: string): Promise<string> {
+	async function _LoadText(url: string): Promise<string> {
 		const response = await fetch(url);
 		if(!response.ok) {
 			throw new Error(`Failed to load ${url}: ${response.status}`);

@@ -52,7 +52,7 @@ interface ICountriesView {
 function CountriesView(data_provider: IDataProvider): ICountriesView {
 
 	const m_data_provider = data_provider;
-	let m_economies: IEconomy[] = [];                       // countries, territories and aggregates
+	let m_economies: readonly IEconomy[] = [];              // countries, territories and aggregates
 	let m_economy_names: Map<string, string> = new Map();   // names of the economies by code
 
 	const m_indicators: IIndicator[] = CreateIndicators(m_data_provider);

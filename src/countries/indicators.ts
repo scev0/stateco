@@ -1,7 +1,5 @@
-
-import type { IDataProvider } from "../database/data-provider";
-import type { IDatabaseReader } from "../database/db-reader";
-import type { IYearlyItem } from "../database/db-types";
+import { YearlyIndicator } from "../database/data-provider";
+import type { IDataProvider, YearlyItems, YearlyItemsByEconomy } from "../database/data-provider";
 
 export { CreateIndicators, Indicator };
 export type { IIndicator };
@@ -15,9 +13,11 @@ interface IIndicator {
 	FormatValue: (value: number) => string;                         // value in the tooltip of the chart
 	FormatAxisValue: (value: number, max_tick: number) => string;  // tick of the vertical axis
 
+	// Loads the data. The data comes from the data provider, which loads it only once, so it is cheap to call again.
 	LoadData(): Promise<void>;
-	// Values for economy, null if the indicator has no data of the economy at all
-	GetItemsByEconomyCode: (code: string) => IYearlyItem[] | null;
+	// Items of the economy for every year of the indicator, null if the indicator has no data of the economy at all.
+	// It is empty before the data is loaded.
+	GetItemsByEconomyCode: (code: string) => YearlyItems | null;
 }
 
 interface IIndicatorParams {
@@ -26,14 +26,13 @@ interface IIndicatorParams {
 	tooltip: string;             // tooltip of the button
 	format_units: IFormatUnit[];
 
-	GetItems: () => Promise<IYearlyItem[]>;
+	GetItemsByEconomy: () => Promise<YearlyItemsByEconomy>;   // data of the indicator, grouped by the economy
 	FormatValue?: (value: number) => string;    // value in the tooltip of the chart
 }
 
 function Indicator(params: IIndicatorParams): IIndicator {
 
-	let m_items: IYearlyItem[] = [];
-	let m_items_by_code: Map<string, IYearlyItem[]> = new Map();
+	let m_items_by_code: YearlyItemsByEconomy = new Map();
 
 	return {
 		id: params.id,
@@ -69,30 +68,7 @@ function Indicator(params: IIndicatorParams): IIndicator {
 	}
 
 	async function LoadData(): Promise<void> {
-		m_items = await params.GetItems();
-
-		// Years which have at least one value for any economy
-		const years = Array.from(new Set(m_items.map((item) => item.year))).sort((a, b) => a - b);
-		const items_by_code = new Map<string, IYearlyItem[]>();
-
-		for(const item of m_items) {
-			let economy_items = items_by_code.get(item.economy_code);
-			if(!economy_items) {
-				economy_items = years.map(year => ({
-					economy_code: item.economy_code,
-					year: year,
-					value: null
-				}));
-				items_by_code.set(item.economy_code, economy_items);
-			}
-			for(const economy_item of economy_items) {
-				if(economy_item.year === item.year) {
-					economy_item.value = item.value;
-				}
-			}
-		}
-
-		m_items_by_code = items_by_code;
+		m_items_by_code = await params.GetItemsByEconomy();
 	}
 
 
@@ -145,14 +121,14 @@ function CreateIndicators(data_provider: IDataProvider): IIndicator[] {
 			title: "GDP",
 			tooltip: "GDP, Current USD",
 			format_units: GDP_UNITS,
-			GetItems: () => data_provider.GetGdpItems(),
+			GetItemsByEconomy: () => data_provider.GetYearlyItemsByEconomy(YearlyIndicator.Gdp),
 		}),
 		Indicator({
 			id: "gdp_pc",
 			title: "GDP PC",
 			tooltip: "GDP per capita, Current USD",
 			format_units: GDP_PC_UNITS,
-			GetItems: () => data_provider.GetGdpPerCapitaItems(),
+			GetItemsByEconomy: () => data_provider.GetYearlyItemsByEconomy(YearlyIndicator.GdpPerCapita),
 			FormatValue: (value) => GDP_PC_FORMATTER.format(value),
 		}),
 		Indicator({
@@ -160,7 +136,7 @@ function CreateIndicators(data_provider: IDataProvider): IIndicator[] {
 			title: "POP",
 			tooltip: "Total population",
 			format_units: POP_UNITS,
-			GetItems: () => data_provider.GetPopulationItems(),
+			GetItemsByEconomy: () => data_provider.GetYearlyItemsByEconomy(YearlyIndicator.Population),
 		}),
 	];
 }

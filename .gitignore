@@ -1,6 +1,7 @@
 
 node_modules/
 build/
+/AI_INSTRUCTIONS
 /CHANGELOG
 /NOTES
 /TODO
