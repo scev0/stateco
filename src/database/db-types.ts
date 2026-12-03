@@ -2,7 +2,7 @@
 // (db-reader.ts) and written by the scripts of the "tools" folder (tools/db-writer.ts).
 // This file is used in both places, so it has no imports except types.
 
-export type { EconomyType, IEconomy, IYearlyItem, IPopulationItem, IGdpItem, IGdpPerCapitaItem };
+export type { EconomyType, IEconomy, IYearlyItem, IPopulationItem, IGdpItem, IGdpPerCapitaItem, IGdpPppItem, IGdpPerCapitaPppItem };
 
 
 type EconomyType = "country" | "territory" | "aggregate";
@@ -29,6 +29,14 @@ interface IPopulationItem extends IYearlyItem {
 interface IGdpItem extends IYearlyItem {
 }
 
+// GDP, PPP (current international $). Millions of current international dollars.
+interface IGdpPppItem extends IYearlyItem {
+}
+
 // GDP per capita (current US$). US dollars, rounded to an integer.
 interface IGdpPerCapitaItem extends IYearlyItem {
+}
+
+// GDP per capita, PPP (current US$). US dollars, rounded to an integer.
+interface IGdpPerCapitaPppItem extends IYearlyItem {
 }

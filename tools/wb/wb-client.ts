@@ -41,11 +41,15 @@ interface IWorldBankClient {
 	GetCountries(): Promise<IWbCountry>;
 
 	GetGdp(start_year: number, end_year?: number): Promise<IWbIndicatorItem>;
+	GetGdpPpp(start_year: number, end_year?: number): Promise<IWbIndicatorItem>;
 	GetGdpPerCapita(start_year: number, end_year?: number): Promise<IWbIndicatorItem>;
+	GetGdpPerCapitaPpp(start_year: number, end_year?: number): Promise<IWbIndicatorItem>;
 	GetPopulation(start_year: number, end_year?: number): Promise<IWbIndicatorItem>;
 
 	GetGdpIndicatorCode(): string;
+	GetGdpPppIndicatorCode(): string;
 	GetGdpPerCapitaIndicatorCode(): string;
+	GetGdpPerCapitaPppIndicatorCode(): string;
 	GetPopulationIndicatorCode(): string;
 }
 
@@ -59,15 +63,23 @@ function WorldBankClient(): void {
 		GetGdp: (start_year, end_year) => {
 			return _GetIndicator(self.GetGdpIndicatorCode(), start_year, end_year);
 		},
+		GetGdpPpp: (start_year, end_year) => {
+			return _GetIndicator(self.GetGdpPppIndicatorCode(), start_year, end_year);
+		},
 		GetGdpPerCapita: (start_year, end_year) => {
 			return _GetIndicator(self.GetGdpPerCapitaIndicatorCode(), start_year, end_year);
+		},
+		GetGdpPerCapitaPpp: (start_year, end_year) => {
+			return _GetIndicator(self.GetGdpPerCapitaPppIndicatorCode(), start_year, end_year);
 		},
 		GetPopulation: (start_year, end_year) => {
 			return _GetIndicator(self.GetPopulationIndicatorCode(), start_year, end_year);
 		},
 
 		GetGdpIndicatorCode: () => "NY.GDP.MKTP.CD",
+		GetGdpPppIndicatorCode: () => "NY.GDP.MKTP.PP.CD",
 		GetGdpPerCapitaIndicatorCode: () => "NY.GDP.PCAP.CD",
+		GetGdpPerCapitaPppIndicatorCode: () => "NY.GDP.PCAP.PP.CD",
 		GetPopulationIndicatorCode: () => "SP.POP.TOTL",
 	};
 	return self;

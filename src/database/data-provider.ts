@@ -1,5 +1,5 @@
 import type { IDatabaseReader } from "./db-reader";
-import type { IEconomy, IGdpItem, IGdpPerCapitaItem, IPopulationItem, IYearlyItem } from "./db-types";
+import type { IEconomy, IGdpItem, IGdpPerCapitaItem, IGdpPppItem, IGdpPerCapitaPppItem, IPopulationItem, IYearlyItem } from "./db-types";
 
 export { DataProvider, YearlyIndicator };
 export type { IDataProvider, YearlyItems, YearlyItemsByEconomy };
@@ -9,7 +9,9 @@ export type { IDataProvider, YearlyItems, YearlyItemsByEconomy };
 enum DataTag {
 	Economies = "economies",
 	Gdp = "gdp",
+	GdpPpp = "gdp_ppp",
 	GdpPerCapita = "gdp_pc",
+	GdpPerCapitaPpp = "gdp_pc_ppp",
 	Population = "population",
 	YearlyByEconomy = "yearly_by_economy",
 }
@@ -17,7 +19,9 @@ enum DataTag {
 // Indicators with a value per year, the parameter of GetYearlyItemsByEconomy()
 enum YearlyIndicator {
 	Gdp = DataTag.Gdp,
+	GdpPpp = DataTag.GdpPpp,
 	GdpPerCapita = DataTag.GdpPerCapita,
+	GdpPerCapitaPpp = DataTag.GdpPerCapitaPpp,
 	Population = DataTag.Population,
 }
 
@@ -38,8 +42,12 @@ interface IDataProvider {
 	GetEconomies(): Promise<readonly IEconomy[]>;
 	// GDP, millions of US dollars
 	GetGdpItems(): Promise<readonly IGdpItem[]>;
+	// GDP PPP, millions of current international dollars
+	GetGdpPppItems(): Promise<readonly IGdpPppItem[]>;
 	// GDP per capita, US dollars
 	GetGdpPerCapitaItems(): Promise<readonly IGdpPerCapitaItem[]>;
+	// GDP per capita, PPP, international US dollars
+	GetGdpPerCapitaPppItems(): Promise<readonly IGdpPerCapitaPppItem[]>;
 	// Population, thousands of people
 	GetPopulationItems(): Promise<readonly IPopulationItem[]>;
 	// Items of the indicator by the economy code, with an item for every year which has any data
@@ -62,7 +70,9 @@ function DataProvider(db_reader: IDatabaseReader): IDataProvider {
 	return {
 		GetEconomies,
 		GetGdpItems,
+		GetGdpPppItems,
 		GetGdpPerCapitaItems,
+		GetGdpPerCapitaPppItems,
 		GetPopulationItems,
 		GetYearlyItemsByEconomy,
 	};
@@ -76,8 +86,16 @@ function DataProvider(db_reader: IDatabaseReader): IDataProvider {
 		return _GetLoadPromise(_MakeKey(DataTag.Gdp), () => m_db_reader.GetGdpItems());
 	}
 
+	function GetGdpPppItems(): Promise<readonly IGdpPppItem[]> {
+		return _GetLoadPromise(_MakeKey(DataTag.GdpPpp), () => m_db_reader.GetGdpPppItems());
+	}
+
 	function GetGdpPerCapitaItems(): Promise<readonly IGdpPerCapitaItem[]> {
 		return _GetLoadPromise(_MakeKey(DataTag.GdpPerCapita), () => m_db_reader.GetGdpPerCapitaItems());
+	}
+
+	function GetGdpPerCapitaPppItems(): Promise<readonly IGdpPerCapitaPppItem[]> {
+		return _GetLoadPromise(_MakeKey(DataTag.GdpPerCapitaPpp), () => m_db_reader.GetGdpPerCapitaPppItems());
 	}
 
 	function GetPopulationItems(): Promise<readonly IPopulationItem[]> {
@@ -119,8 +137,14 @@ function DataProvider(db_reader: IDatabaseReader): IDataProvider {
 			case YearlyIndicator.Gdp:
 				return GetGdpItems();
 
+			case YearlyIndicator.GdpPpp:
+				return GetGdpPppItems();
+
 			case YearlyIndicator.GdpPerCapita:
 				return GetGdpPerCapitaItems();
+
+			case YearlyIndicator.GdpPerCapitaPpp:
+				return GetGdpPerCapitaPppItems();
 
 			case YearlyIndicator.Population:
 				return GetPopulationItems();

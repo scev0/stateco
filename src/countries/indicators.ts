@@ -124,11 +124,26 @@ function CreateIndicators(data_provider: IDataProvider): IIndicator[] {
 			GetItemsByEconomy: () => data_provider.GetYearlyItemsByEconomy(YearlyIndicator.Gdp),
 		}),
 		Indicator({
+			id: "gdp_ppp",
+			title: "GDP PPP",
+			tooltip: "GDP, PPP (Current Intl USD)",
+			format_units: GDP_UNITS,
+			GetItemsByEconomy: () => data_provider.GetYearlyItemsByEconomy(YearlyIndicator.GdpPpp),
+		}),
+		Indicator({
 			id: "gdp_pc",
 			title: "GDP PC",
 			tooltip: "GDP per capita, Current USD",
 			format_units: GDP_PC_UNITS,
 			GetItemsByEconomy: () => data_provider.GetYearlyItemsByEconomy(YearlyIndicator.GdpPerCapita),
+			FormatValue: (value) => GDP_PC_FORMATTER.format(value),
+		}),
+		Indicator({
+			id: "gdp_pc_ppp",
+			title: "GDP PC PPP",
+			tooltip: "GDP per capita, PPP (Current Intl USD)",
+			format_units: GDP_PC_UNITS,
+			GetItemsByEconomy: () => data_provider.GetYearlyItemsByEconomy(YearlyIndicator.GdpPerCapitaPpp),
 			FormatValue: (value) => GDP_PC_FORMATTER.format(value),
 		}),
 		Indicator({

@@ -5,7 +5,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { DATABASE_FILE_NAMES, ParseEconomies, SerializeEconomies, SerializeYearlyItems } from "../src/database/db-serializer.ts";
-import type { IEconomy, IGdpItem, IGdpPerCapitaItem, IPopulationItem } from "../src/database/db-types.ts";
+import type { IEconomy, IGdpItem, IGdpPppItem, IGdpPerCapitaItem, IGdpPerCapitaPppItem, IPopulationItem } from "../src/database/db-types.ts";
 
 export { DatabaseWriter };
 export type { IDatabaseWriter };
@@ -20,8 +20,12 @@ interface IDatabaseWriter {
 	SavePopulationItems(items: IPopulationItem[]): Promise<string>;
 	// GDP, millions of US dollars
 	SaveGdpItems(items: IGdpItem[]): Promise<string>;
+	// GDP PPP, millions of current international US dollars
+	SaveGdpPppItems(items: IGdpPppItem[]): Promise<string>;
 	// GDP per capita, US dollars
 	SaveGdpPerCapitaItems(items: IGdpPerCapitaItem[]): Promise<string>;
+	// GDP per capita, PPP, current international US dollars
+	SaveGdpPerCapitaPppItems(items: IGdpPerCapitaPppItem[]): Promise<string>;
 }
 
 
@@ -40,7 +44,9 @@ function DatabaseWriter(data_dir_path?: string): IDatabaseWriter {
 		SaveEconomies: (economies) => _Save(DATABASE_FILE_NAMES.economies, SerializeEconomies(economies)),
 		SavePopulationItems: (items) => _Save(DATABASE_FILE_NAMES.population, SerializeYearlyItems(items)),
 		SaveGdpItems: (items) => _Save(DATABASE_FILE_NAMES.gdp, SerializeYearlyItems(items)),
+		SaveGdpPppItems: (items) => _Save(DATABASE_FILE_NAMES.gdp_ppp, SerializeYearlyItems(items)),
 		SaveGdpPerCapitaItems: (items) => _Save(DATABASE_FILE_NAMES.gdp_per_capita, SerializeYearlyItems(items)),
+		SaveGdpPerCapitaPppItems: (items) => _Save(DATABASE_FILE_NAMES.gdp_per_capita_ppp, SerializeYearlyItems(items)),
 	};
 
 

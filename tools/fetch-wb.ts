@@ -16,7 +16,9 @@ const START_YEAR = 1990;
 const CommandType = {
 	Economies 		: "economies",
 	Gdp 			: "gdp",
+	GdpPpp			: "gdp-ppp",
 	GdpPerCapita 	: "gdp-pc",
+	GdpPerCapitaPpp : "gdp-pc-ppp",
 	Population 		: "pop",
 };
 
@@ -52,6 +54,14 @@ async function FetchWorldBankData(): Promise<void> {
 			1000000,
 			(items) => db_writer.SaveGdpItems(items)
 		);
+	} else if(command === CommandType.GdpPpp) {
+		const wb_items = await wb_client.GetGdpPpp(START_YEAR);
+		await _SaveIndicator(wb_items, economies,
+			wb_client.GetGdpPppIndicatorCode(),
+			"GDP PPP",
+			1000000,
+			(items) => db_writer.SaveGdpPppItems(items)
+		);
 	} else if(command === CommandType.GdpPerCapita) {
 		const wb_items = await wb_client.GetGdpPerCapita(START_YEAR);
 		await _SaveIndicator(wb_items, economies,
@@ -59,6 +69,14 @@ async function FetchWorldBankData(): Promise<void> {
 			"GDP per capita",
 			1,
 			(items) => db_writer.SaveGdpPerCapitaItems(items)
+		);
+	} else if(command === CommandType.GdpPerCapitaPpp) {
+		const wb_items = await wb_client.GetGdpPerCapitaPpp(START_YEAR);
+		await _SaveIndicator(wb_items, economies,
+			wb_client.GetGdpPerCapitaPppIndicatorCode(),
+			"GDP per capita, PPP",
+			1,
+			(items) => db_writer.SaveGdpPerCapitaPppItems(items)
 		);
 	} else if(command === CommandType.Population) {
 		const wb_items = await wb_client.GetPopulation(START_YEAR);
@@ -80,8 +98,10 @@ async function FetchWorldBankData(): Promise<void> {
 			`Enter command, for example: node path/to/fetch_wb.ts ${CommandType.Economies}`
 			+ "\nAvailable commands:"
 			+ `\n    ${CommandType.Economies} - get all economies/countries with code, name and type`
-			+ `\n    ${CommandType.Gdp} - GDP (current US$)`
-			+ `\n    ${CommandType.GdpPerCapita} - GDP per capita (current US$)`
+			+ `\n    ${CommandType.Gdp} - GDP (current USD)`
+			+ `\n    ${CommandType.GdpPpp} - GDP, PPP (current international USD)`
+			+ `\n    ${CommandType.GdpPerCapita} - GDP per capita (current USD)`
+			+ `\n    ${CommandType.GdpPerCapitaPpp} - GDP per capita, PPP (current USD)`
 			+ `\n    ${CommandType.Population} - total population`
 		);
 	}
@@ -150,4 +170,3 @@ FetchWorldBankData().catch((error: unknown) => {
 	console.error("Error:", error instanceof Error ? error.message : String(error));
 	process.exitCode = 1;
 });
-

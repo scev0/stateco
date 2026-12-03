@@ -20,7 +20,9 @@ const DATABASE_FILE_NAMES = {
 	economies: "wb-economies.dat",
 	population: "wb-pop-total.dat",
 	gdp: "wb-gdp-cur-usd.dat",
+	gdp_ppp: "wb-gdp-ppp-cur-intl-usd.dat",
 	gdp_per_capita: "wb-gdp-pc-cur-usd.dat",
+	gdp_per_capita_ppp: "wb-gdp-pc-ppp-cur-intl-usd.dat",
 };
 
 const CODE_COLUMN_TITLE = "Country Code";
