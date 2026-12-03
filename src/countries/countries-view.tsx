@@ -5,7 +5,7 @@ import type { ILineChart, ILineChartPoint, ILineChartSeries } from "../line-char
 import { LoadingStatusManager } from "../async-utils";
 import { HideHTMLElement, InputSelect, RadioButtons, ShowHTMLElement } from "../view-utils";
 import type { IInputSelect, IInputSelectItem, IRadioButtons } from "../view-utils";
-import { DatabaseReader } from "../database/db-reader";
+import { IDataProvider } from "../database/data-provider";
 import type { IEconomy } from "../database/db-types";
 
 export { CountriesView };
@@ -49,13 +49,13 @@ interface ICountriesView {
  * the chart of the chosen indicator by years and a block to the right of the chart where more countries
  * can be added to the chart for comparison.
  */
-function CountriesView(): ICountriesView {
+function CountriesView(data_provider: IDataProvider): ICountriesView {
 
-	const m_database = DatabaseReader();
+	const m_data_provider = data_provider;
 	let m_economies: IEconomy[] = [];                       // countries, territories and aggregates
 	let m_economy_names: Map<string, string> = new Map();   // names of the economies by code
 
-	const m_indicators: IIndicator[] = CreateIndicators(m_database);
+	const m_indicators: IIndicator[] = CreateIndicators(m_data_provider);
 	let m_indicator: IIndicator = m_indicators[0];          // indicator shown on the chart
 	let m_requested_indicator: IIndicator = m_indicator;    // indicator chosen with the buttons, it can be loading
 
@@ -94,8 +94,8 @@ function CountriesView(): ICountriesView {
 
 		try {
 			[m_economies] = await Promise.all([
-				m_loading_manager.Load(() => m_database.GetEconomies()),
-				m_loading_manager.Load(() => m_indicator.loader.Load())
+				m_loading_manager.Load(() => m_data_provider.GetEconomies()),
+				m_loading_manager.Load(() => m_indicator.LoadData())
 			]);
 		} catch(error) {
 			console.error("CountriesView:Load():", error);
@@ -137,8 +137,8 @@ function CountriesView(): ICountriesView {
 				<div className="countries-view-chart-row">
 					<div className="countries-view-chart-box">
 						{ m_chart_cm = LineChart({
-							format_axis_value: m_indicator.format_axis_value,
-							format_tooltip_value: m_indicator.format_value,
+							format_axis_value: m_indicator.FormatAxisValue,
+							format_tooltip_value: m_indicator.FormatValue,
 							no_data_text: "No data",
 						}) }
 					</div>
@@ -211,7 +211,7 @@ function CountriesView(): ICountriesView {
 		try {
 			// The previously chosen indicator can be still loading: it should not affect the status anymore
 			m_loading_manager.Cancel();
-			await m_loading_manager.Load(() => indicator.loader.Load());
+			await m_loading_manager.Load(() => indicator.LoadData());
 		} catch(error) {
 			console.error("CountriesView:_OnIndicatorChange():", error);
 			if(m_requested_indicator === indicator) {
@@ -229,7 +229,7 @@ function CountriesView(): ICountriesView {
 
 		_HideLoadingStatus();
 		m_indicator = indicator;
-		m_chart_cm.SetFormat(indicator.format_axis_value, indicator.format_value);
+		m_chart_cm.SetFormat(indicator.FormatAxisValue, indicator.FormatValue);
 		_UpdateChart();
 	}
 
@@ -292,15 +292,15 @@ function CountriesView(): ICountriesView {
 
 	// Series of an economy for the shown indicator. If the indicator has no data of the economy, the series is empty.
 	function _BuildSeries(code: string, color: string): ILineChartSeries {
-		const row = m_indicator.loader.GetRowByCode(code);
+		const items = m_indicator.GetItemsByEconomyCode(code);
 
 		const points: ILineChartPoint[] = [];
-		if(row) {
-			m_indicator.loader.GetYears().forEach((year, index) => {
-				if(year >= FIRST_YEAR) {
-					points.push({ x: year, y: row.values[index] });
+		if(items) {
+			for(const item of items) {
+				if(item.year >= FIRST_YEAR) {
+					points.push({ x: item.year, y: item.value });
 				}
-			});
+			}
 		}
 		return { id: code, name: _GetName(code), color, points };
 	}

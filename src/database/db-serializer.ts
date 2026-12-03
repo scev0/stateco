@@ -66,7 +66,7 @@ function ParseEconomies(text: string): IEconomy[] {
 // Items are written as a table: a row per economy and a column per year. Rows and columns are sorted.
 function SerializeYearlyItems(items: IYearlyItem[]): string {
 	const years = new Set<number>();
-	const values_by_code = new Map<string, Map<number, number>>();
+	const values_by_code = new Map<string, Map<number, number | null>>();
 
 	for(const item of items) {
 		if(!Number.isInteger(item.year) || !Number.isFinite(item.value)) {

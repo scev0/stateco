@@ -1,3 +1,7 @@
+
+import { DataProvider } from "./database/data-provider";
+import type { IDataProvider } from "./database/data-provider";
+
 import { ClassifierView } from "./isic/classifier-view";
 import type { IClassifierView } from "./isic/classifier-view";
 import { CountriesView } from "./countries/countries-view";
@@ -10,6 +14,8 @@ export { App };
 
 
 function App() {
+
+	let m_data_provider: IDataProvider;
 
 	let m_body_el: HTMLElement;
 	let m_tabs_el: ITabsView;
@@ -24,11 +30,13 @@ function App() {
 
 
 	function Init(): void {
+		m_data_provider = DataProvider();
+
 		m_body_el = document.body || <div />;
 
 		// Pages of the tabs. The data of a page is loaded when its tab is selected, see _OnTabSelect().
 		m_classifier_view = ClassifierView();
-		m_countries_view = CountriesView();
+		m_countries_view = CountriesView(m_data_provider);
 
 		// Tab bar, the first added tab ("ISIC") is selected when the site opens.
 		// Next tabs (Population, ...) are added here the same way.
@@ -41,8 +49,6 @@ function App() {
 	}
 
 	async function Run(): Promise<void> {
-		console.log("App:Run(): start");
-
 		// The tab which is selected when the site opens was selected in Init(), before the app was run:
 		// load its page now
 		m_is_running = true;

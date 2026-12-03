@@ -18,7 +18,7 @@ interface IEconomy {
 interface IYearlyItem {
 	economy_code: string;   // code of IEconomy
 	year: number;
-	value: number;          // the unit depends on the indicator, see the interfaces below
+	value: number | null;   // the unit depends on the indicator, see the interfaces below
 }
 
 // Population, total. Thousands of people: 2456 is 2 million 456 thousand.
