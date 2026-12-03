@@ -138,10 +138,10 @@ function InputWithTitle(props: {
 {
 	let m_value = props.value;
 	let m_input_el: HTMLInputElement;
-	let m_title_el: HTMLElement;
+	// let m_title_el: HTMLElement;
 	const m_elem =
 	<div className={ "input-with-title" + (props.className ? " " + props.className : "") }>
-		{ m_title_el = <div className="title">{ props.title }</div> }
+		{ <div className="title">{ props.title }</div> }
 		{ m_input_el =
 		<input type="text" className="input" value={ m_value }
 			onchange={ _OnInputChange }

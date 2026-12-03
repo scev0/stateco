@@ -82,7 +82,7 @@ function IsicTreeView(handlers: IIsicTreeViewHandlers): IIsicTreeView {
 	let m_active_el: HTMLElement | null = null;
 	let m_tree_el: HTMLElement;
 	let m_status_el: HTMLElement;
-	let m_elem = _CreateView();
+	const m_elem = _CreateView();
 
 	return {
 		GetView: () => m_elem,
@@ -295,7 +295,6 @@ function IsicTreeView(handlers: IIsicTreeViewHandlers): IIsicTreeView {
 		m_buttons.clear();
 		m_nodes.clear();
 
-		let visible_groups_count = 0;
 		const section_els: HTMLElement[] = [];
 
 		for(const section of m_tree.sections) {
@@ -311,7 +310,6 @@ function IsicTreeView(handlers: IIsicTreeViewHandlers): IIsicTreeView {
 					continue;
 				}
 
-				visible_groups_count += visible_groups.length;
 				division_els.push(_RenderDivision(division, visible_groups));
 			}
 

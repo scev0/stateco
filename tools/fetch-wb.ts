@@ -3,7 +3,6 @@
 // Run: node tools/fetch_wb.ts {command} or npm run fetch {command}
 
 import { DatabaseWriter } from "./db-writer.ts";
-import type { IDatabaseWriter } from "./db-writer.ts";
 import { WorldBankClient } from "./wb/wb-client.ts";
 import type { IWbCountry, IWbIndicatorItem } from "./wb/wb-types.ts";
 import { ConvertCountries, TERRITORY_CODES, ConvertIndicatorItems } from "./wb/wb-convert.ts";

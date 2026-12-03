@@ -66,7 +66,7 @@ function CountriesView(data_provider: IDataProvider): ICountriesView {
 	let m_main_code = WORLD_CODE;               // economy selected above the chart, it cannot be removed
 	let m_is_main_hidden = false;               // the chart of the main economy is hidden
 	let m_compare_items: ICompareItem[] = [];   // economies added for comparison, in the order of adding
-	let m_toggle_els: Map<string, HTMLElement> = new Map();   // buttons "Show / Hide" of the list, by economy code
+	const m_toggle_els: Map<string, HTMLElement> = new Map(); // buttons "Show / Hide" of the list, by economy code
 
 	let m_select_cm: IInputSelect;
 	let m_indicators_cm: IRadioButtons;

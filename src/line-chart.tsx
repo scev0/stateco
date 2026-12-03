@@ -344,7 +344,7 @@ function _CreateSvgElement(tag: string,
 						   attributes: { [name: string]: string | number } = {},
 						   parent?: Element): SVGElement
 {
-	const element = document.createElementNS(SVG_NAMESPACE, tag) as SVGElement;
+	const element = document.createElementNS(SVG_NAMESPACE, tag);
 	for(const name in attributes) {
 		element.setAttribute(name, String(attributes[name]));
 	}

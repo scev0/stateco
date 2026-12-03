@@ -40,7 +40,7 @@ function ClassifierView(): IClassifierView {
 		groups_by_code: {}
 	};
 
-	let m_isic_structure_loader = IsicStructureLoader();
+	const m_isic_structure_loader = IsicStructureLoader();
 	let m_is_load_started = false;
 
 	const MIN_LEFT_COLUMN_WIDTH = 280;
